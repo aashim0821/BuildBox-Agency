@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import Header from './components/Header';
 import SmoothScroller from './components/SmoothScroller';
 import Scene from './components/canvas/Scene';
 import CustomCursor from './components/CustomCursor';
 import Preloader from './components/Preloader';
+import ContactModal from './components/ui/ContactModal';
 
 import HookScene from './components/scenes/HookScene';
 import ContextScene from './components/scenes/ContextScene';
@@ -13,12 +15,17 @@ import AboutUsScene from './components/scenes/AboutUsScene';
 import ResolutionScene from './components/scenes/ResolutionScene';
 
 function App() {
+  const [modalOpen, setModalOpen] = useState(false);
+
   return (
     <>
-      <Header />
+      <Header onContactClick={() => setModalOpen(true)} />
       <Preloader />
       <CustomCursor />
       
+      {/* Global Contact Modal */}
+      <ContactModal isOpen={modalOpen} onClose={() => setModalOpen(false)} />
+
       {/* 3D WebGL Layer remains fixed in background */}
       <Scene />
       
@@ -31,7 +38,7 @@ function App() {
           <ClimaxScene />
           <PortfolioScene />
           <AboutUsScene />
-          <ResolutionScene />
+          <ResolutionScene onContactClick={() => setModalOpen(true)} />
         </main>
       </SmoothScroller>
     </>

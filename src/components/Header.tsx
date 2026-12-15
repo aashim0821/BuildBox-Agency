@@ -3,7 +3,7 @@ import { motion, useScroll, useMotionValueEvent, AnimatePresence } from 'framer-
 
 const NAV_LINKS = ['Work', 'Studio', 'Process', 'Contact'];
 
-export default function Header() {
+export default function Header({ onContactClick }: { onContactClick: () => void }) {
   const { scrollY } = useScroll();
   const [scrolled, setScrolled] = useState(false);
   const [hidden,   setHidden]   = useState(false);
@@ -97,15 +97,15 @@ export default function Header() {
             transition={{ duration: 0.6, delay: 0.15, ease: [0.33, 1, 0.68, 1] }}
             className="flex items-center gap-4"
           >
-            <a
-              href="#contact"
+            <button
+              onClick={onContactClick}
               className="hidden md:inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/12 text-white/60 font-mono text-[0.68rem] tracking-[0.12em] uppercase hover:border-accent/60 hover:text-accent hover:bg-accent/5 transition-all duration-300"
             >
               Let's Build
               <svg width="9" height="9" viewBox="0 0 10 10" fill="none">
                 <path d="M1 9L9 1M9 1H3M9 1V7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-            </a>
+            </button>
 
             {/* 3-line animated hamburger */}
             <button
