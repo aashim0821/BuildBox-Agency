@@ -922,9 +922,277 @@ function route(el, opts) {
   new IntersectionObserver(es => { if (!started && es[0].isIntersecting) { started = true; play(); } }, { threshold: .5 }).observe(el);
 }
 
+/* ================================================================== RITES
+   Tawaf: seven rounds anticlockwise around the Kaaba, starting at the Black Stone corner.
+   Sa'i: seven walks between Safa and Marwa, brisk between the green lights. */
+function rites(el, opts) {
+  const D = JSON.parse(el.querySelector(".x3d-data").textContent);
+  const S = makeStage(el, { ...opts, fov: 36, bg: 0xf1ece2 });
+  const { scene } = S;
+  lights(scene, { sun: [30, 80, 20], size: 60, intensity: 2.0, hemi: 1.3 });
+  const $k = k => el.querySelector(`[data-k=${k}]`);
+  const btnR = [...el.querySelectorAll("[data-rite]")];
+  // ------------- the Mataf
+  const tawafG = new Group(); scene.add(tawafG);
+  const floor = new Mesh(new CylinderGeometry(22, 22, .4, 72), mat(PAL.marble)); floor.position.y = -.2; floor.receiveShadow = true; tawafG.add(floor);
+  const rim = new Mesh(new CylinderGeometry(23.5, 23.5, 1.2, 72, 1, true), mat(PAL.stone2, { side: DoubleSide })); rim.position.y = .4; tawafG.add(rim);
+  const kaaba = new Group(); tawafG.add(kaaba); kaaba.rotation.y = .45;
+  const kb = new Mesh(new BoxGeometry(4.6, 5.2, 4.0), mat(0x111113)); kb.position.y = 2.6; kb.castShadow = true; kaaba.add(kb);
+  const band = new Mesh(new BoxGeometry(4.66, .42, 4.06), mat(PAL.gold)); band.position.y = 4.0; kaaba.add(band);
+  const door = new Mesh(new BoxGeometry(.9, 1.8, .06), mat(PAL.gold)); door.position.set(.7, 2.2, 2.02); kaaba.add(door);
+  // the Black Stone corner, with the line on the floor that marks where each round starts
+  const corner = new Vector3(2.3, 0, 2.0).applyAxisAngle(new Vector3(0, 1, 0), kaaba.rotation.y);
+  const stone = new Mesh(new SphereGeometry(.28, 16, 12), mat(0x9a8f80)); stone.position.set(corner.x * 1.02, 1.5, corner.z * 1.02); tawafG.add(stone);
+  const startA = Math.atan2(corner.z, corner.x);
+  const line = new Mesh(new BoxGeometry(17, .05, .22), mat(0x3a6f4f)); line.position.set(Math.cos(startA) * 11.5, .03, Math.sin(startA) * 11.5); line.rotation.y = -startA; tawafG.add(line);
+  // Hijr Ismail: the low semicircular wall
+  const hijr = new Mesh(new CylinderGeometry(3.4, 3.4, .9, 40, 1, true, 0, Math.PI), mat(PAL.stone3, { side: DoubleSide }));
+  hijr.position.copy(new Vector3(0, .45, -2.0).applyAxisAngle(new Vector3(0, 1, 0), kaaba.rotation.y)); hijr.rotation.y = kaaba.rotation.y + Math.PI / 2; tawafG.add(hijr);
+  // Maqam Ibrahim
+  const mq = new Group(); mq.position.copy(new Vector3(1.0, 0, 5.4).applyAxisAngle(new Vector3(0, 1, 0), kaaba.rotation.y)); tawafG.add(mq);
+  const mqb = new Mesh(new CylinderGeometry(.45, .55, 1.4, 8), mat(PAL.gold)); mqb.position.y = .7; mq.add(mqb);
+  const mqd = new Mesh(new SphereGeometry(.45, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat(PAL.gold)); mqd.position.y = 1.4; mq.add(mqd);
+  // the crowd, anticlockwise
+  const N = 340, crowd = new InstancedMesh(new CylinderGeometry(.16, .16, .7, 5), mat(0xffffff), N);
+  const pil = Array.from({ length: N }, (_, i) => ({ r: 5.2 + (i % 17) * .75 + Math.random() * .3, a: Math.random() * Math.PI * 2, v: .1 + Math.random() * .05 }));
+  const o3 = new Object3D();
+  const placeCrowd = () => { pil.forEach((p, i) => { o3.position.set(Math.cos(p.a) * p.r, .35, Math.sin(p.a) * p.r); o3.updateMatrix(); crowd.setMatrixAt(i, o3.matrix); }); crowd.instanceMatrix.needsUpdate = true; };
+  placeCrowd(); tawafG.add(crowd);
+  // you: a pilgrim in clay with a ring under the feet
+  const you = new Group();
+  const yb = new Mesh(new CapsuleGeometry(.28, .7, 4, 10), mat(PAL.clay)); yb.position.y = .65; you.add(yb);
+  const yh = new Mesh(new SphereGeometry(.24, 14, 10), mat(0xc89a74)); yh.position.y = 1.45; you.add(yh);
+  const ring = new Mesh(new CylinderGeometry(.75, .75, .04, 32), new MeshBasicMaterial({ color: PAL.clay2, transparent: true, opacity: .6 })); ring.position.y = .03; you.add(ring);
+  you.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  tawafG.add(you);
+  const R = 8.4;
+  // finished rounds leave a faint trail
+  const trails = [];
+  const trailM = new MeshBasicMaterial({ color: PAL.clay2, transparent: true, opacity: .55 });
+  const lap = i => { const t = new Mesh(new CylinderGeometry(R + .25 + i * .18, R + .25 + i * .18, .03, 96, 1, true), trailM); t.position.y = .05; t.visible = false; tawafG.add(t); return t; };
+  for (let i = 0; i < 7; i++) trails.push(lap(i));
+  // ------------- the Mas'a, between Safa and Marwa
+  const saiG = new Group(); saiG.visible = false; scene.add(saiG);
+  const L = 26;
+  const gal = new Mesh(new BoxGeometry(L * 2 + 8, .3, 8), mat(PAL.marble)); gal.position.y = -.15; gal.receiveShadow = true; saiG.add(gal);
+  const lane = new Mesh(new BoxGeometry(L * 2, .05, 1.1), mat(PAL.stone2)); lane.position.set(0, .03, 0); saiG.add(lane);
+  for (let x = -L; x <= L; x += 4) [-4, 4].forEach(z => { const c = new Mesh(new CylinderGeometry(.3, .3, 5, 10), mat(PAL.stone3)); c.position.set(x, 2.5, z); c.castShadow = true; saiG.add(c); });
+  const roof = new Mesh(new BoxGeometry(L * 2 + 2, .3, 8.6), mat(PAL.stone3, { transparent: true, opacity: .35 })); roof.position.y = 5.1;
+  const hill = (x, n) => { const h = new Mesh(new IcosahedronGeometry(3, 1), mat(0xa7896b, { flatShading: true })); h.scale.set(1.2, .7, 1.1); h.position.set(x, .6, 0); h.castShadow = true; saiG.add(h); return h; };
+  hill(-L - 2); hill(L + 2);
+  const G1 = -5, G2 = 5;
+  const glow = new MeshBasicMaterial({ color: 0x35c47a });
+  [G1, G2].forEach(x => [-3.8, 3.8].forEach(z => { const g = new Mesh(new BoxGeometry(.25, 3.4, .25), glow); g.position.set(x, 3.3, z); saiG.add(g); }));
+  const gz = new Mesh(new BoxGeometry(G2 - G1, .04, 1.1), new MeshBasicMaterial({ color: 0x35c47a, transparent: true, opacity: .35 })); gz.position.set(0, .07, 0); saiG.add(gz);
+  const crowd2 = new InstancedMesh(new CylinderGeometry(.16, .16, .7, 5), mat(0xffffff), 160);
+  const p2 = Array.from({ length: 160 }, (_, i) => ({ x: (Math.random() * 2 - 1) * L, z: (i % 2 ? 1 : -1) * (1 + Math.random() * 2.3), d: i % 2 ? 1 : -1 }));
+  const place2 = () => { p2.forEach((p, i) => { o3.position.set(p.x, .35, p.z); o3.updateMatrix(); crowd2.setMatrixAt(i, o3.matrix); }); crowd2.instanceMatrix.needsUpdate = true; };
+  place2(); saiG.add(crowd2);
+  // ------------- labels
+  const lab = (t, p, c, g) => { const l = S.label(t, p, c); l.group = g; return l; };
+  const Ls = [
+    lab(D.s.kaaba, new Vector3(0, 6.6, 0), "x3d-label--place", "tawaf"),
+    lab(D.s.stone, new Vector3(stone.position.x, 2.6, stone.position.z), "x3d-label--holy x3d-label--sm", "tawaf"),
+    lab(D.s.maqam, new Vector3(mq.position.x, 2.4, mq.position.z), "x3d-label--sm", "tawaf"),
+    lab(D.s.hijr, new Vector3(hijr.position.x * 1.9, 1.5, hijr.position.z * 1.9), "x3d-label--sm", "tawaf"),
+    lab(D.s.safa, new Vector3(-L - 2, 3.4, 0), "x3d-label--place", "sai"),
+    lab(D.s.marwa, new Vector3(L + 2, 3.4, 0), "x3d-label--place", "sai"),
+    lab(D.s.green, new Vector3(0, 5.8, 0), "x3d-label--holy x3d-label--sm", "sai"),
+  ];
+  // ------------- state
+  let rite = "tawaf", done = 0, k = 0, running = 0, playAll = false;
+  const dots = $k("dots");
+  const hud = () => {
+    $k("round").textContent = done || running ? (rite === "sai" ? D.s.walk : D.s.round).replace("{n}", Math.min(7, done + (running ? 1 : 0))) : D.s.ready;
+    if (done >= 7) $k("round").textContent = D.s.complete;
+    const tips = rite === "tawaf" ? D.tawaf : D.sai;
+    $k("say").textContent = tips[Math.min(tips.length - 1, done)];
+    if (dots) [...dots.children].forEach((d, i) => d.className = i < done ? "on" : i === done && running ? "go" : "");
+    el.querySelector("[data-act=step]").disabled = done >= 7;
+  };
+  const posTawaf = (a) => you.position.set(Math.cos(a) * R, 0, Math.sin(a) * R);
+  const posSai = (round, t) => {
+    const from = round % 2 === 0 ? -L : L, to = -from;
+    you.position.set(from + (to - from) * t, 0, round % 2 === 0 ? -.3 : .3);
+  };
+  const reset = () => {
+    done = 0; k = 0; running = 0; playAll = false;
+    trails.forEach(t => t.visible = false);
+    if (rite === "tawaf") posTawaf(startA); else posSai(0, 0);
+    hud(); S.request();
+  };
+  const setView = (instant) => {
+    const o = S.orb;
+    const goal = rite === "tawaf" ? { x: 0, y: 0, z: 0, az: .5, pol: .82, dist: narrow ? 40 : 30 } : { x: -L * .6, y: 0, z: 0, az: .35, pol: .85, dist: narrow ? 46 : 34 };
+    if (instant) { S.target.set(goal.x, goal.y, goal.z); o.az = goal.az; o.pol = goal.pol; o.dist = goal.dist; S.request(); }
+    else S.fly(goal, 1.4);
+  };
+  let narrow = false;
+  // the green stretch: men walk briskly there
+  const speedSai = t => { const x = Math.abs(-L + 2 * L * t); return x < G2 ? 2.2 : 1; };
+  S.updaters.push(dt => {
+    let busy = false;
+    if (!opts.reduce() && S.visible) {
+      if (rite === "tawaf") { pil.forEach(p => { p.a -= p.v * dt / (p.r / 5); }); placeCrowd(); }
+      else { p2.forEach(p => { p.x += p.d * dt * 1.6; if (p.x > L) p.x = -L; if (p.x < -L) p.x = L; }); place2(); }
+      busy = true;
+    }
+    if (rite === "sai" && !S.drag && !S.tweens.length) {
+      // keep the walker in frame along the 450 m gallery
+      const gx = clamp(you.position.x * .75, -L * .6, L * .6);
+      if (Math.abs(S.target.x - gx) > .05) { S.target.x += (gx - S.target.x) * (opts.reduce() ? 1 : 1 - Math.exp(-dt * 2.5)); busy = true; }
+    }
+    if (running) {
+      const step = opts.reduce() ? 1 : dt;
+      if (rite === "tawaf") {
+        k = Math.min(1, k + step / 4.2);
+        const a = startA - k * Math.PI * 2;
+        posTawaf(a); you.rotation.y = -a;
+      } else {
+        k = Math.min(1, k + step * speedSai(done % 2 === 0 ? k : 1 - k) / 5.5);
+        posSai(done, k); you.rotation.y = done % 2 === 0 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      if (k >= 1) {
+        if (rite === "tawaf") trails[done].visible = true;
+        done++; k = 0; running = 0; hud();
+        if (playAll && done < 7) running = 1;
+      }
+      busy = true;
+    }
+    return busy;
+  });
+  const step = () => { if (done >= 7 || running) return; running = 1; k = 0; hud(); S.request(); };
+  el.querySelector("[data-act=step]").addEventListener("click", () => { playAll = false; step(); });
+  el.querySelector("[data-act=play]").addEventListener("click", () => { if (done >= 7) reset(); playAll = true; step(); });
+  el.querySelector("[data-act=reset]").addEventListener("click", reset);
+  const setRite = r => {
+    rite = r; pressed(btnR, btnR.find(b => b.dataset.rite === r));
+    tawafG.visible = r === "tawaf"; saiG.visible = r === "sai"; (r === "sai" ? saiG : tawafG).add(you); you.scale.setScalar(r === "sai" ? 1.7 : 1);
+    Ls.forEach(l => l.show = l.group === r);
+    el.classList.toggle("is-sai", r === "sai");
+    el.querySelectorAll("[data-for]").forEach(n => n.hidden = n.dataset.for !== r);
+    reset(); setView();
+  };
+  btnR.forEach(b => b.addEventListener("click", () => setRite(b.dataset.rite)));
+  S.onResize = w => { const was = narrow; narrow = w < 640; if (was !== narrow) setView(true); };
+  S.resize();
+  rite = "tawaf"; pressed(btnR, btnR[0]); Ls.forEach(l => l.show = l.group === "tawaf");
+  reset(); setView(true);
+}
+
+/* ================================================================== FLEET
+   Four vehicles on a forecourt. Pick one: the roof lifts and your group takes its seats. */
+function fleet(el, opts) {
+  const D = JSON.parse(el.querySelector(".x3d-data").textContent);
+  const S = makeStage(el, { ...opts, fov: 34, bg: 0xece6db });
+  const { scene } = S;
+  lights(scene, { sun: [-20, 60, 30], size: 30, intensity: 2.1, hemi: 1.25 });
+  const ground = new Mesh(new PlaneGeometry(200, 200), mat(0xe4dbcb)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  for (let i = -2; i <= 2; i++) { const l = new Mesh(new PlaneGeometry(.12, 7), mat(0xffffff)); l.rotation.x = -Math.PI / 2; l.position.set(i * 4.6, .01, 0); scene.add(l); }
+  const btns = [...el.querySelectorAll("[data-veh]")];
+  const V = {};
+  const wheelG = new CylinderGeometry(.36, .36, .26, 18), wheelM = mat(0x222222), hubM = mat(0xbfbfbf);
+  const seatM = mat(0x6b4f3f), vipSeat = mat(0x2b2b2b);
+  const build = (v, i) => {
+    const g = new Group(); g.position.x = (i - 1.5) * 4.6; scene.add(g);
+    const len = v.len, wid = 1.9, hb = v.h;
+    const body = new Mesh(new BoxGeometry(wid, .7, len), mat(v.color)); body.position.y = .75; g.add(body);
+    // walls: four thin sides so the cabin can open from above
+    const wallM = mat(v.color), roofM = mat(v.color, { transparent: true }), glassM = mat(0x33475f, { transparent: true, opacity: .55 });
+    const cabinH = hb - 1.1;
+    const side = (x) => { const w = new Mesh(new BoxGeometry(.08, cabinH, len * v.cab), glassM); w.position.set(x, 1.1 + cabinH / 2, v.off); g.add(w); };
+    side(-wid / 2 + .04); side(wid / 2 - .04);
+    const fr = new Mesh(new BoxGeometry(wid, cabinH, .08), glassM); fr.position.set(0, 1.1 + cabinH / 2, v.off + len * v.cab / 2); g.add(fr);
+    const bk = new Mesh(new BoxGeometry(wid, cabinH, .08), wallM); bk.position.set(0, 1.1 + cabinH / 2, v.off - len * v.cab / 2); g.add(bk);
+    const roof = new Mesh(new BoxGeometry(wid + .04, .1, len * v.cab + .1), roofM); roof.position.set(0, 1.1 + cabinH + .05, v.off); roof.castShadow = true; g.add(roof);
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([sx, sz]) => {
+      const w = new Mesh(wheelG, wheelM); w.rotation.z = Math.PI / 2; w.position.set(sx * (wid / 2), .36, sz * (len / 2 - .7)); g.add(w);
+      const hcap = new Mesh(new CylinderGeometry(.16, .16, .28, 12), hubM); hcap.rotation.z = Math.PI / 2; hcap.position.copy(w.position); g.add(hcap);
+    });
+    const lightM = new MeshBasicMaterial({ color: 0xfff2c8 });
+    [-.65, .65].forEach(x => { const hl = new Mesh(new BoxGeometry(.35, .14, .05), lightM); hl.position.set(x, .9, len / 2 + .01); g.add(hl); });
+    // seats in rows: driver first, then passengers
+    const seats = [], people = [];
+    const rows = v.rows; // array of seats per row
+    const z0 = v.off + len * v.cab / 2 - .55, dz = (len * v.cab - .8) / rows.length;
+    rows.forEach((n, r) => {
+      for (let c = 0; c < n; c++) {
+        const x = n === 1 ? -.45 : (c - (n - 1) / 2) * (1.5 / Math.max(1, n - 1)) * (n > 2 ? 1 : .6);
+        const s = new Mesh(new BoxGeometry(.42, .5, .42), v.vip ? vipSeat : seatM); s.position.set(x, 1.3, z0 - r * dz); g.add(s);
+        const back = new Mesh(new BoxGeometry(.42, .55, .1), s.material); back.position.set(x, 1.6, z0 - r * dz - .2); g.add(back);
+        if (r === 0 && c === 0) { const wheel = new Mesh(new CylinderGeometry(.18, .18, .04, 16), mat(0x222222)); wheel.rotation.x = 1.1; wheel.position.set(x, 1.75, z0 + .35); g.add(wheel); continue; }
+        const p = new Group();
+        const t = new Mesh(new CapsuleGeometry(.14, .26, 4, 8), mat([0xf7f5f0, 0x2f3e55, 0xf4f1ea, 0x6b4f3f][(seats.length) % 4])); t.position.y = 1.78; p.add(t);
+        const hd = new Mesh(new SphereGeometry(.12, 12, 10), mat([0xc89a74, 0xb07a55, 0xd8ab85, 0x8a5a3c][seats.length % 4])); hd.position.y = 2.08; p.add(hd);
+        p.position.set(x, 0, z0 - r * dz); p.scale.setScalar(.001); p.visible = false; g.add(p);
+        seats.push(s); people.push(p);
+      }
+    });
+    // driver
+    const drv = new Group();
+    const dt_ = new Mesh(new CapsuleGeometry(.14, .26, 4, 8), mat(0x1d3557)); dt_.position.y = 1.78; drv.add(dt_);
+    const dh = new Mesh(new SphereGeometry(.12, 12, 10), mat(0xb07a55)); dh.position.y = 2.08; drv.add(dh);
+    drv.position.set(rows[0] === 1 ? -.45 : (0 - (rows[0] - 1) / 2) * (1.5 / Math.max(1, rows[0] - 1)) * (rows[0] > 2 ? 1 : .6), 0, z0); g.add(drv);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    V[v.id] = { g, roof, people, v, lift: 0 };
+    S.label(v.name, new Vector3(g.position.x, hb + 1.2, 0), "x3d-label--sm");
+  };
+  D.vehicles.forEach(build);
+  let cur = D.start, n = D.group;
+  const $k = k => el.querySelector(`[data-k=${k}]`);
+  const route = el.querySelector("[data-route]");
+  const hud = () => {
+    const v = D.vehicles.find(x => x.id === cur);
+    const price = D.rates[route.value][D.vehicles.indexOf(v)];
+    const fits = n <= v.max;
+    $k("price").textContent = "SAR " + nf.format(price);
+    $k("per").textContent = fits ? "SAR " + nf.format(Math.ceil(price / n)) + " " + D.s.each : D.s.too_many.replace("{m}", v.max);
+    $k("seats").textContent = Math.min(n, v.max) + " / " + v.max;
+    $k("n").textContent = n;
+    el.classList.toggle("is-over", !fits);
+    const msg = D.s.msg.replace("{v}", v.name).replace("{r}", route.selectedOptions[0].text).replace("{n}", n);
+    el.querySelector("[data-act=book]").href = "https://wa.me/" + D.wa + "?text=" + encodeURIComponent(msg);
+  };
+  const pick = id => {
+    cur = id; pressed(btns, btns.find(b => b.dataset.veh === id));
+    const g = V[id].g;
+    S.fly({ x: g.position.x, y: 1, z: 0, az: .6, pol: .62, dist: narrow ? 13 : 10 }, 1.3);
+    Object.values(V).forEach(o => o.want = o === V[id] ? 1 : 0);
+    hud(); S.request();
+  };
+  S.updaters.push(dt => {
+    let busy = false;
+    const step = opts.reduce() ? 1 : 1 - Math.exp(-dt * 6);
+    Object.values(V).forEach(o => {
+      const w = o.want || 0;
+      if (Math.abs(o.lift - w) > .002) { o.lift += (w - o.lift) * step; busy = true; } else o.lift = w;
+      o.roof.position.y = o.v.h + .05 + o.lift * 1.1;
+      o.roof.material.opacity = 1 - o.lift * .85; o.roof.position.z = o.v.off - o.lift * .8;
+      o.people.forEach((p, i) => {
+        const show = w && i < n;
+        const s = p.scale.x, goal = show ? 1 : .001;
+        if (Math.abs(s - goal) > .01) { p.scale.setScalar(s + (goal - s) * Math.min(1, step * (1.2 - i * .05))); busy = true; } else p.scale.setScalar(goal);
+        p.visible = p.scale.x > .01;
+      });
+    });
+    return busy;
+  });
+  btns.forEach(b => b.addEventListener("click", () => pick(b.dataset.veh)));
+  el.querySelectorAll("[data-step]").forEach(b => b.addEventListener("click", () => { n = clamp(n + +b.dataset.step, 1, 14); hud(); S.request(); }));
+  route.addEventListener("change", hud);
+  let narrow = false;
+  S.onResize = w => { narrow = w < 640; };
+  S.resize();
+  S.target.set(0, 1, 0); Object.assign(S.orb, { az: .55, pol: .9, dist: 30 });
+  S.onResize = w => { const was = narrow; narrow = w < 640; if (was !== narrow && !cur) S.orb.dist = narrow ? 40 : 30; };
+  S.resize();
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !el.dataset.picked) { el.dataset.picked = 1; setTimeout(() => pick(cur), 500); } }, { threshold: .5 }).observe(el);
+  hud();
+}
+
 window.Deafa3D = {
   mount(spots, opts) {
-    const kinds = { drone, room, route };
+    const kinds = { drone, room, route, rites, fleet };
     // build each scene only when it comes near the screen, so the page never builds three worlds at once
     const build = el => {
       if (el.dataset.built) return; el.dataset.built = "1";

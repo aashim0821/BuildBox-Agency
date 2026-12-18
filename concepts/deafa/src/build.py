@@ -11,7 +11,7 @@ import html
 import pathlib
 from urllib.parse import quote
 
-from data import AR, EN, PACKAGES, ROOMS, TEL, TEL_SHOWN, TODAY, WA, aed, departures
+from data import AR, EN, PACKAGES, FROM_BUS, FROM_AIR, TIER_ORDER, ROOMS, TEL, TEL_SHOWN, TODAY, WA, aed, departures
 from scene import scene
 import x3d
 import vehicles
@@ -144,7 +144,7 @@ def hero(t, root):
       <div class="arrive" aria-hidden="true">
         <p class="talbiyah" lang="ar" dir="rtl">{t['talbiyah']}</p>
         <p class="arrive-h">{t['arrive_title']}</p>
-        <p class="arrive-b"><span class="nl-bus">{t['arrive_body']} <b class="num" data-next-short>{dfmt(nxt, t)}</b> · {t['from_']} <b class="num">AED 899</b></span><span class="nl-air">{t['arrive_body_air']} <b class="num">{dfmt(nxt_air, t)}</b> · {t['from_']} <b class="num">AED 2,049</b></span></p>
+        <p class="arrive-b"><span class="nl-bus">{t['arrive_body']} <b class="num" data-next-short>{dfmt(nxt, t)}</b> · {t['from_']} <b class="num">AED {aed(FROM_BUS)}</b></span><span class="nl-air">{t['arrive_body_air']} <b class="num">{dfmt(nxt_air, t)}</b> · {t['from_']} <b class="num">AED {aed(FROM_AIR)}</b></span></p>
         {btn_wa(t, t['reserve'], msg, extra='data-wa-next tabindex="-1"')}
       </div>
       <div class="ride" aria-hidden="true"><span>{t['ride']}</span><i></i></div>
@@ -190,7 +190,7 @@ def board(t):
     rows = ""
     for d, mode in departures(8):
         bus = mode == "bus"
-        price = "899" if bus else "2,049"
+        price = aed(FROM_BUS) if bus else aed(FROM_AIR)
         msg = f"Assalamu alaikum. I would like to reserve the Umrah {'coach' if bus else 'flight'} on {d.strftime('%A %-d %B %Y')}. Which rooms are left?"
         rows += f"""<li class="row reveal" data-row-mode="{mode}"><span class="r-date num">{dfmt(d, t)}{f'<small>{t["back"]} {dfmt(d + dt.timedelta(days=10), t)}</small>' if bus else ''}</span><span class="r-mode {mode}"><svg aria-hidden="true"><use href="#i-{'bus' if bus else 'plane'}"/></svg>{t['mode_bus'] if bus else t['mode_air']}</span><span class="r-from">{t['from_bus'] if bus else t['from_air']}</span><span class="r-price"><small>{t['b_price']}</small> <b class="num">AED {price}</b></span><a class="r-go" href="{wa(msg)}" aria-label="{t['hold']}: {dfmt(d, t, 'long')}"><span>{t['hold']}</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>"""
     return f"""<section class="dark" id="this-week" aria-labelledby="h-s1">
@@ -370,10 +370,10 @@ def dock(t):
 def home(t):
     root = "" if t["lang"] == "en" else "../"
     return "\n".join([
-        head(t, root), header(t, root, True), '<main id="main">',
+        head(t, root), header(t, root, True) if t["lang"] == "ar" else __import__("pages").header("", "index.html"), '<main id="main">',
         hero3d(t, root), hero(t, root), board(t), deck(t, root),
         x3d.room(t['lang'], root=root), x3d.route(t['lang']), cal(t), included(t), trust(t, root), how(t), faq(t), closing(t),
-        "</main>", footer(t, root), dock(t), f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
+        "</main>", footer(t, root) if t["lang"] == "ar" else __import__("pages").footer(""), dock(t), f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 
 # ---------------------------------------------------------------- package pages
@@ -381,20 +381,21 @@ def pkg_page(kind):
     t = EN
     root = "../"
     is_air = kind == "air"
-    p = PACKAGES["bronze" if kind in ("bronze", "air") else "silver"]
-    name = {"bronze": "Bronze Umrah by coach", "silver": "Silver Umrah by coach", "air": "Umrah by air"}[kind]
-    eyebrow = {"bronze": "Bronze · By coach · Every Wednesday", "silver": "Silver · By coach · Every Wednesday · Most chosen", "air": "By air · Every Thursday · Bronze or Silver hotels"}[kind]
-    lede = {"bronze": "The everyday choice for families on a budget: Deafa's own hotels a short walk from the Haram, visa, meals from Deafa's Indian kitchen and a guide with you the whole way.",
+    name = {"budget": "Budget Umrah by coach", "bronze": "Bronze Umrah by coach", "silver": "Silver Umrah by coach", "gold": "Gold Umrah by coach", "air": "Umrah by air"}[kind]
+    eyebrow = {"budget": "Budget · By coach · Every Wednesday · Lowest price", "gold": "Gold · By coach · Every Wednesday · Closest hotel", "bronze": "Bronze · By coach · Every Wednesday", "silver": "Silver · By coach · Every Wednesday · Most chosen", "air": "By air · Every Thursday · Any of the four hotel tiers"}[kind]
+    lede = {"budget": "The lowest price Deafa offers: a hotel about 1.5 km from the Haram with a free shuttle, the same visa, guide and ziyarat, and meals if you want them.",
+            "gold": "The shortest walk: Elaf Al Diamond is about 300 m from Masjid al-Haram, with Deafa's fullest menu. For parents who find walking hard, and anyone who wants every prayer in the Haram.",
+            "bronze": "The everyday choice for families on a budget: Deafa's own hotels a short walk from the Haram, visa, meals from Deafa's Indian kitchen and a guide with you the whole way.",
             "silver": "Closer to the Haram, more on the plate. Silver puts you about 500 m from Masjid al-Haram with a fuller menu: the package most Deafa families choose.",
             "air": "Fly from the UAE instead of the 2,000 km road. Same hotels, same buffet, same ziyarat, and two days saved. Best for elderly parents and short leave."}[kind]
     mode = "air" if is_air else "bus"
-    tiers = ["bronze", "silver"] if is_air else [kind]
+    tiers = TIER_ORDER if is_air else [kind]
     first = PACKAGES[tiers[0]][mode]
     from_price = min(PACKAGES[x][mode]["nofood"][0] for x in tiers)
     days = "9 days · 8 hotel nights" if is_air else "11 days · 8 hotel nights"
     departs = "Thursday · flight times on booking" if is_air else "Wednesday · Sharjah 8:00, Dubai 9:00"
-    walk = "About 500 to 750 m" if is_air else ("About 500 m" if kind == "silver" else "About 650 to 750 m")
-    hero_img = {"bronze": ("hotel-burj-al-deafah", 1024, 679, "The entrance of Burj Al Deafah, Makkah"),
+    walk = {"air": "300 m to 1.5 km, by tier", "budget": "About 1.5 km, free shuttle", "bronze": "About 650 to 750 m", "silver": "About 500 m", "gold": "About 300 m"}[kind]
+    hero_img = {"budget": ("group-hotel-ihram", 645, 860, "Pilgrims in ihram in a Deafa hotel lobby"), "gold": ("group-room-makkah", 1024, 768, "A Deafa group in their hotel room in Makkah"), "bronze": ("hotel-burj-al-deafah", 1024, 679, "The entrance of Burj Al Deafah, Makkah"),
                 "silver": ("group-hotel-ihram", 645, 860, "Pilgrims in ihram in a Deafa hotel lobby"),
                 "air": ("group-airport-garlands", 1200, 540, "A Deafa group at the airport before departure")}[kind]
 
@@ -426,14 +427,15 @@ def pkg_page(kind):
         for h in PACKAGES[x]["hotels"]:
             img = f'<img src="{root}img/{h["img"]}.webp" alt="{h["alt"]}" loading="lazy" decoding="async">' if h["img"] else '<span class="noimg">Photo to come from Deafa\'s Makkah team</span>'
             tag = f'<span class="h-tier">{x.title()}</span>' if is_air else ""
-            hotels += f'<article class="hotel"><div class="hotel-img">{img}</div><div class="b">{tag}<span class="dist num">{h["dist"]} m</span><h3 class="h3">{h["name"]}</h3><p class="small">Makkah · {"★" * h["stars"]} · run by Deafa</p></div></article>'
+            hotels += f'<article class="hotel"><div class="hotel-img">{img}</div><div class="b">{tag}<span class="dist num">{f"{h['dist']:,} m" if h["dist"] else "Shuttle"}</span><h3 class="h3">{h["name"]}</h3><p class="small">Makkah · {"★" * h["stars"] if h["stars"] else "Stars TBC"} · {"run by Deafa" if x in ("bronze", "silver") else "partner hotel"}{" · " + h["note"] if h.get("note") else ""}</p></div></article>'
 
     menu = PACKAGES[tiers[-1] if not is_air else "bronze"]["menu"]
-    menu_title = "The Bronze menu" if kind == "bronze" else ("The Silver menu" if kind == "silver" else "The menu (Bronze shown; Silver is fuller)")
+    menu_title = f"The {kind.title()} menu" if not is_air else "The menu (Bronze shown; each tier has its own)"
+    menu_tbc = ' <span class="tbc">Draft, Deafa to confirm</span>' if PACKAGES[tiers[-1] if not is_air else "bronze"].get("menu_tbc") else ""
     menu_html = "".join(f"<div><h3>{m}</h3><p>{x}</p></div>" for m, x in zip(["Breakfast", "Lunch", "Dinner"], menu))
 
     inc = (["Return flights, UAE to Saudi Arabia", "Umrah visa", "6 nights Makkah, 2 nights Madinah", "Airport and city transfers", "3 Indian buffet meals a day<small>On the \"with meals\" price</small>", "Guided ziyarat in both cities", "Ihram for men"]
-           if is_air else ["Umrah visa", "Return coach from Sharjah and Dubai", "6 nights Makkah, 2 nights Madinah", "3 Indian buffet meals a day<small>On the \"with meals\" price</small>", "Guided ziyarat in both cities"])
+           if is_air else ["Umrah visa", "Return coach from Sharjah and Dubai", "6 nights Makkah, 2 nights Madinah"] + (["Free shuttle to the Haram"] if kind == "budget" else []) + [ "3 Indian buffet meals a day<small>On the \"with meals\" price</small>", "Guided ziyarat in both cities"])
     exc = ["Meningitis ACYW vaccine", "Room upgrades and extra nights", "Personal spending"] + ([] if is_air else ['Food on the road<span class="tbc">TBC</span>'])
     reqs = '<li><b>UAE residence visa</b><span>Valid for at least 3 months</span></li>' if is_air else ""
 
@@ -442,15 +444,15 @@ def pkg_page(kind):
     opts = "".join(f'<option value="{d.strftime("%a %-d %b %Y")}">{d.strftime("%a %-d %b %Y")}</option>' for d in deps)
     tier_seg = ""
     if is_air:
-        tier_seg = '<fieldset class="field"><legend>Hotel tier</legend><div class="seg">' + "".join(
-            f'<label><input type="radio" name="tier" value="{x}"{" checked" if i == 0 else ""}><span>{x.title()}<small>{"650–750 m" if x == "bronze" else "~500 m"}</small></span></label>' for i, x in enumerate(tiers)) + "</div></fieldset>"
+        tier_seg = '<fieldset class="field"><legend>Hotel tier</legend><div class="seg" style="--n:4">' + "".join(
+            f'<label><input type="radio" name="tier" value="{x}"{" checked" if x == "bronze" else ""}><span>{x.title()}<small>{ {"budget": "1.5 km", "bronze": "650–750 m", "silver": "~500 m", "gold": "~300 m"}[x] }</small></span></label>' for i, x in enumerate(tiers)) + "</div></fieldset>"
     prices_json = "{" + ",".join(f'"{x}":{{"food":{PACKAGES[x][mode]["food"]},"nofood":{PACKAGES[x][mode]["nofood"]}}}' for x in tiers) + "}"
     room_seg = "".join(f'<label><input type="radio" name="room" value="{r}"{" checked" if i == 0 else ""}><span>{r.title()}<small data-room="{r}">AED {aed(first["food"][i])}</small></span></label>' for i, r in enumerate(ROOMS))
-    others = [("bronze-bus.html", "Bronze by coach"), ("silver-bus.html", "Silver by coach"), ("air.html", "Umrah by air")]
-    other_links = " · ".join(f'<a href="{h}">{n}</a>' for h, n in others if not h.startswith({"bronze": "bronze", "silver": "silver", "air": "air"}[kind]))
+    others = [("budget-bus.html", "Budget by coach"), ("bronze-bus.html", "Bronze by coach"), ("silver-bus.html", "Silver by coach"), ("gold-bus.html", "Gold by coach"), ("air.html", "Umrah by air"), ("family.html", "Family Umrah")]
+    other_links = " · ".join(f'<a href="{h}">{n}</a>' for h, n in others if not h.startswith(kind))
 
     body = f"""<main id="main" class="wrap pkg">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="../#packages">Packages</a> / <span aria-current="page">{name}</span></nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="./">Packages</a> / <span aria-current="page">{name}</span></nav>
   <div class="pkg-layout">
     <div>
       <header class="pkg-hero">
@@ -470,13 +472,13 @@ def pkg_page(kind):
         <section aria-labelledby="h-price"><p class="eyebrow"><span class="idx">(01)</span> Prices</p><h2 class="h2" id="h-price">Price per person, by room.</h2>
           <div class="cmp-scroll" tabindex="0" role="region" aria-labelledby="h-price"><table class="cmp cmp--price"><thead><tr><td></td><th scope="col">Sharing</th><th scope="col">Quad</th><th scope="col">Triple</th><th scope="col">Double</th><th scope="col">Infant</th></tr></thead><tbody class="num">{rows}</tbody></table></div>
           <p class="data-note">AED per person, as listed on deafagroup.com on 18 Dec 2026. Sharing rooms are four pilgrims of the same gender; families book quad, triple or double. Prices for some nationalities can differ; we confirm yours before you pay.</p></section>
-        {x3d.room("en", tier="silver" if kind == "silver" else "bronze", mode=mode, start="sharing", sid="room-view", root=root)}
+        {x3d.room("en", tier="bronze" if is_air else kind, mode=mode, start="sharing", sid="room-view", root=root)}
         <section id="itin" aria-labelledby="h-itin"><p class="eyebrow"><span class="idx">(02)</span> Day by day</p><h2 class="h2" id="h-itin">What your {days.split(' ·')[0]} look like.</h2><p class="small">Draft built from Deafa's published schedule. <span class="tbc">Confirm with Deafa ops</span></p><ol class="itin">{itin_html}</ol></section>
         {x3d.route("en", sid="route-view")}
         <section aria-labelledby="h-hotels"><p class="eyebrow"><span class="idx">(03)</span> Where you stay</p><h2 class="h2" id="h-hotels">Deafa's own hotels in Makkah.</h2><div class="hotels">{hotels}</div>
-          <p class="data-note">{"Distances from Deafa's hotel pages. Their package listing says &ldquo;about 900 m&rdquo; for Bronze; this concept uses the hotel pages' 650–750 m until Deafa confirms one number. " if kind != "silver" else ""}Your Madinah hotel is named when your booking is confirmed.</p></section>
-        {x3d.drone("en", start="silver" if kind == "silver" else "bronze", air=is_air, sid="walk-view")}
-        <section aria-labelledby="h-menu"><p class="eyebrow"><span class="idx">(04)</span> Meals</p><h2 class="h2" id="h-menu">{menu_title}.</h2><div class="menu">{menu_html}</div></section>
+          <p class="data-note">{"Distances from Deafa's hotel pages. Their package listing says &ldquo;about 900 m&rdquo; for Bronze; this concept uses the hotel pages' 650–750 m until Deafa confirms one number. " if kind in ("bronze", "air") else ""}Your Madinah hotel is named when your booking is confirmed.</p></section>
+        {x3d.drone("en", start="bronze" if is_air else kind, air=is_air, sid="walk-view")}
+        <section aria-labelledby="h-menu"><p class="eyebrow"><span class="idx">(04)</span> Meals</p><h2 class="h2" id="h-menu">{menu_title}.{menu_tbc}</h2><div class="menu">{menu_html}</div></section>
         <section aria-labelledby="h-inc2"><p class="eyebrow"><span class="idx">(05)</span> Included</p><h2 class="h2" id="h-inc2">In the price, and not.</h2>
           <div class="inc"><div class="inc-col"><h3>Included</h3><ul>{''.join(f'<li>{x}</li>' for x in inc)}</ul></div><div class="inc-col no"><h3>Not included</h3><ul>{''.join(f'<li>{x}</li>' for x in exc)}</ul></div></div></section>
         <section aria-labelledby="h-docs"><p class="eyebrow"><span class="idx">(06)</span> Documents</p><h2 class="h2" id="h-docs">Have these ready.</h2>
@@ -503,7 +505,7 @@ def pkg_page(kind):
 </main>"""
     return "\n".join([head(t, root, title=f"{name}, from AED {aed(from_price)} | BUILDBOX concept for Deafa",
                            desc=f"BUILDBOX concept for Deafa. Not a live site. {name} from the UAE."),
-                      header(t, root, False), body, footer(t, root), dock(t),
+                      __import__("pages").header(root, f"packages/{PACKAGES[kind]['slug'] if kind in PACKAGES else 'air'}.html"), body, __import__("pages").footer(root), dock(t),
                       f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 
@@ -512,6 +514,8 @@ if __name__ == "__main__":
     (SITE / "packages").mkdir(parents=True, exist_ok=True)
     (SITE / "index.html").write_text(home(EN))
     (SITE / "ar" / "index.html").write_text(home(AR))
-    for k, slug in [("bronze", "bronze-bus"), ("silver", "silver-bus"), ("air", "air")]:
+    for k, slug in [("budget", "budget-bus"), ("bronze", "bronze-bus"), ("silver", "silver-bus"), ("gold", "gold-bus"), ("air", "air")]:
         (SITE / "packages" / f"{slug}.html").write_text(pkg_page(k))
+    import pages
+    pages.write_all()
     print("built", [str(p.relative_to(SITE)) for p in SITE.rglob("*.html")])

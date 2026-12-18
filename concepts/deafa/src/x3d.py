@@ -71,10 +71,10 @@ S = {
 # Budget and Gold come from deafagroup.com's package cards (18 Dec 2026); only the sharing price per tier is published there.
 # Their air price is listed once (with meals), so it stands in for both. bus_f / air_f = with meals.
 TIERS = [
-    dict(id="budget", hotels=[dict(name="Johra Mayassar", dist=1500, stars=0)], bus=899, air=2049, bus_f=999, air_f=2049),
+    dict(id="budget", hotels=[dict(name="Johra Mayassar", dist=1500, stars=0)], bus=PACKAGES["budget"]["bus"]["nofood"][0], air=PACKAGES["budget"]["air"]["nofood"][0], bus_f=PACKAGES["budget"]["bus"]["food"][0], air_f=PACKAGES["budget"]["air"]["food"][0]),
     dict(id="bronze", hotels=PACKAGES["bronze"]["hotels"], bus=PACKAGES["bronze"]["bus"]["nofood"][0], air=PACKAGES["bronze"]["air"]["nofood"][0], bus_f=PACKAGES["bronze"]["bus"]["food"][0], air_f=PACKAGES["bronze"]["air"]["food"][0]),
     dict(id="silver", hotels=PACKAGES["silver"]["hotels"], bus=PACKAGES["silver"]["bus"]["nofood"][0], air=PACKAGES["silver"]["air"]["nofood"][0], bus_f=PACKAGES["silver"]["bus"]["food"][0], air_f=PACKAGES["silver"]["air"]["food"][0]),
-    dict(id="gold", hotels=[dict(name="Elaf Al Diamond", dist=300, stars=0)], bus=1629, air=2819, bus_f=1729, air_f=2819),
+    dict(id="gold", hotels=[dict(name="Elaf Al Diamond", dist=300, stars=3)], bus=PACKAGES["gold"]["bus"]["nofood"][0], air=PACKAGES["gold"]["air"]["nofood"][0], bus_f=PACKAGES["gold"]["bus"]["food"][0], air_f=PACKAGES["gold"]["air"]["food"][0]),
 ]
 
 
@@ -271,3 +271,85 @@ def route(lang, sid="coach-or-flight"):
     <p class="data-note">{s['x_note']}</p>
   </div>
 </section>"""
+
+
+# ---------------------------------------------------------------- guide: Tawaf and Sa'i, step by step (EN)
+def rites(sid="rites-3d"):
+    data = dict(
+        s=dict(kaaba="The Kaaba", stone="Black Stone: start line", maqam="Maqam Ibrahim", hijr="Hijr Ismail",
+               safa="Safa", marwa="Marwa", green="Green lights: men walk briskly", round="Round {n} of 7", walk="Walk {n} of 7", ready="Ready at the start line", complete="All 7 done"),
+        tawaf=["Stand in line with the Black Stone. Raise your right hand towards it, say \u201cBismillahi Allahu akbar\u201d, and walk with the Kaaba on your left.",
+               "Round 1 done. Each time you pass the Black Stone line, raise your hand again and say \u201cAllahu akbar\u201d.",
+               "Round 2 done. Any du\u2019a in your own language is fine. Between the Yemeni corner and the Black Stone many recite \u201cRabbana atina\u2026\u201d.",
+               "Round 3 done. Men: the first three rounds are walked briskly (raml) where the crowd allows.",
+               "Round 4 done. Keep the Kaaba on your left and walk outside Hijr Ismail, the low curved wall.",
+               "Round 5 done. Lost count? Go with the lower number and carry on.",
+               "Round 6 done. One more.",
+               "Seven rounds complete. Pray two rak\u2019ahs behind Maqam Ibrahim if you can find space, drink Zamzam, then go to Safa."],
+        sai=["Stand on Safa, face the Kaaba, raise your hands and make du\u2019a. Then walk towards Marwa.",
+             "Safa to Marwa: walk 1 done. Face the Kaaba on Marwa and make du\u2019a.",
+             "Marwa to Safa: walk 2 done. Men walk briskly between the green lights; women walk normally.",
+             "Walk 3 done. Wheelchairs and electric carts are available on the upper floors.",
+             "Walk 4 done. Rest whenever you need to; Sa\u2019i does not need wudu, though it is better.",
+             "Walk 5 done. Two to go.",
+             "Walk 6 done. The last walk ends on Marwa.",
+             "Seven walks complete, ending at Marwa. Men shave or shorten the hair; women cut a fingertip\u2019s length. Your Umrah is complete."],
+    )
+    dots = "".join("<i></i>" for _ in range(7))
+    return f"""<div class="x3d x3d--rites" data-3d="rites" id="{sid}">
+      <script type="application/json" class="x3d-data">{_j(data)}</script>
+      {view(S['en'], 'Drag to turn')}
+      <div class="x3d-panel">
+        <div class="seg2" role="group" aria-label="Rite"><button type="button" data-rite="tawaf" aria-pressed="true">Tawaf<small>7 rounds</small></button><button type="button" data-rite="sai" aria-pressed="false">Sa&rsquo;i<small>7 walks</small></button></div>
+        <p class="rite-round" data-k="round" aria-live="polite">Ready at the start line</p>
+        <div class="rite-dots" data-k="dots" aria-hidden="true">{dots}</div>
+        <p class="rite-say" data-k="say" aria-live="polite"></p>
+        <div class="x3d-acts"><button type="button" class="btn btn--dark btn--sm" data-act="step">Walk the next round</button><button type="button" class="btn btn--line btn--sm" data-act="play">Walk all seven</button><button type="button" class="btn btn--line btn--sm" data-act="reset">Start again</button></div>
+        <p class="small" data-for="tawaf">Anticlockwise, Kaaba on your left. Drawn larger than true scale so it reads on a phone.</p>
+        <p class="small" data-for="sai" hidden>About 450 m each way, so roughly 3.2 km in all. Drawn shorter here.</p>
+      </div>
+      <div class="x3d-fallback"><p>3D is not available on this device. The steps are written out below.</p></div>
+    </div>"""
+
+
+# ---------------------------------------------------------------- transport: pick a vehicle, fill its seats (EN)
+VEHICLES = [
+    dict(id="sedan", name="Sedan", max=4, color=0xf2efe8, len=4.4, h=1.95, cab=.55, off=-.1, rows=[2, 3]),
+    dict(id="seven", name="7-seater", max=7, color=0x9aa3ad, len=4.9, h=2.25, cab=.72, off=-.1, rows=[2, 2, 3]),
+    dict(id="gmc", name="GMC VIP", max=7, color=0x17191c, len=5.3, h=2.35, cab=.7, off=-.1, rows=[2, 2, 3], vip=True),
+    dict(id="van", name="12-seater", max=12, color=0xffffff, len=5.6, h=2.7, cab=.82, off=0, rows=[2, 3, 3, 3, 2]),
+]
+TRANSFERS = [
+    ("jed-mak", "Jeddah Airport to Makkah hotel", [259, 279, 429, 379]),
+    ("mak-mad", "Makkah to Madinah", [379, 429, 929, 579]),
+    ("jed-mad", "Jeddah Airport to Madinah", [429, 479, 929, 599]),
+    ("madap", "Madinah Airport to hotel", [179, 209, 329, 279]),
+    ("ziyarat", "Ziyarat tour, 3 hours", [249, 259, 429, 329]),
+    ("taif", "Taif trip, 6 hours", [479, 529, 879, 629]),
+    ("train", "Haramain train station transfer", [179, 199, 279, 229]),
+    ("round", "Full round trip with ziyarat, back to Jeddah Airport", [1569, 1709, 3149, 2219]),
+]
+
+
+def fleet(sid="fleet-3d"):
+    data = dict(vehicles=VEHICLES, start="seven", group=4, wa=WA, rates={k: v for k, _, v in TRANSFERS},
+                s=dict(each="each", too_many="Too many for this one: up to {m}", msg="Assalamu alaikum. I would like a {v} for: {r}. We are {n} people. Please confirm the price and time."))
+    vb = "".join(f'<button type="button" data-veh="{v["id"]}" aria-pressed="{str(v["id"] == "seven").lower()}">{v["name"]}<small>up to {v["max"]}</small></button>' for v in VEHICLES)
+    opts = "".join(f'<option value="{k}">{n}</option>' for k, n, _ in TRANSFERS)
+    fb = "".join(f'<li><b>{n}</b><span>Sedan SAR {r[0]} · 7-seater {r[1]} · GMC {r[2]} · 12-seater {r[3]}</span></li>' for _, n, r in TRANSFERS)
+    return f"""<div class="x3d x3d--fleet" data-3d="fleet" id="{sid}">
+      <script type="application/json" class="x3d-data">{_j(data)}</script>
+      {view(S['en'], 'Drag to walk round')}
+      <div class="x3d-panel">
+        <div class="seg2 seg2--4" role="group" aria-label="Vehicle">{vb}</div>
+        <label class="field" style="margin:0"><span>Trip</span><select data-route>{opts}</select></label>
+        <div class="field" style="margin:0"><span id="l-grp">Your group</span><div class="stepper" role="group" aria-labelledby="l-grp"><button type="button" data-step="-1" aria-label="One fewer person">−</button><output data-k="n" aria-live="polite">4</output><button type="button" data-step="1" aria-label="One more person">+</button></div></div>
+        <dl class="x3d-hud">
+          <div><dt>Price for the vehicle</dt><dd class="num big" data-k="price">…</dd></div>
+          <div><dt>Seats used</dt><dd class="num" data-k="seats">…</dd></div>
+          <div class="wide"><dt>Split between you</dt><dd class="num" data-k="per">…</dd></div>
+        </dl>
+        <a class="btn btn--wa btn--sm x3d-book" data-act="book" href="https://wa.me/{WA}"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>Ask for this car on WhatsApp</span></a>
+      </div>
+      <div class="x3d-fallback"><p>3D is not available on this device. The rates:</p><ul>{fb}</ul></div>
+    </div>"""

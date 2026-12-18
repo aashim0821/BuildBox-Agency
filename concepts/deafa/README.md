@@ -112,3 +112,27 @@ Fair warning first: the live site is not a weak template. It already has a next-
 - **Other real-device checks** were not done. iOS Safari, low-end Android and screen readers were checked only by automated audit and headless Chromium.
 - **The vaccine rule** comes from the Saudi Ministry of Health's Umrah health regulations ([moh.gov.sa](https://www.moh.gov.sa/en/HealthAwareness/Pilgrims-Health/Documents/Health-Regulations-Umrah-EN.pdf)). It should be rechecked before launch.
 - **Phone and WhatsApp numbers** in the concept are placeholders (+971 50 000 0000), so a test click never messages Deafa.
+
+## The whole site (v5, 18 Dec 2026)
+
+Every page deafagroup.com has now exists in the concept, in English, each with one live piece so no page is a flat text page:
+
+| Page | Live piece |
+|---|---|
+| `packages/` | Tier cards, full price table, price calculator with a room that fills with beds, 3D walk, coach-vs-flight race |
+| `packages/budget-bus.html`, `gold-bus.html` | Same package template as Bronze/Silver (3D room, route, drone walk, booking builder) |
+| `packages/air.html` | Now covers all four tiers |
+| `packages/family.html` | Plan picker; family that lines up as you add people, rooms and vehicle worked out; 3D room |
+| `packages/ramadan.html` | 30 moon nights that light up for the group you pick; interest form to WhatsApp |
+| `departures.html` | Live countdown, coach/plane vignette, three months of dates, calendar |
+| `hotels.html` | Radial distance map with a walker; 3D drone; all hotels with city filter; 3D room |
+| `visa.html` | Stay slider picks the visa; flip-card documents with ticks saved on the phone; fines |
+| `transport.html` | 3D forecourt: pick a vehicle, the roof lifts, your group takes its seats, price splits |
+| `catering.html` | Plate that fills per tier and meal |
+| `guides/` | How to perform Umrah with 3D Tawaf and Sa'i, road guide with hour-by-hour line and ride-along, coach-or-flight race, documents, packing list with a bag that fills |
+| `about.html`, `contact.html`, `faq.html` | Count-up stats and office map; WhatsApp message composer; searchable FAQ |
+| `legal/*.html` | Structure only. Deafa's lawyers write the words. |
+
+Source: `src/pages.py` (pages, site menu, footer), new 3D scenes `rites` and `fleet` in `src/3d/world3d.js`.
+Budget and Gold now use the full price tables from their package pages, so the cheapest flight is AED 1,939 (no meals), not 2,049.
+Not built: the eight emirate city pages and month pages (SEO landing pages, same template as `departures.html`), Arabic versions of the inside pages.

@@ -13,6 +13,22 @@ TEL_SHOWN = "+971 50 000 0000"
 ROOMS = ["sharing", "quad", "triple", "double"]
 
 PACKAGES = {
+    "budget": {
+        "slug": "budget-bus",
+        "walk": 1500, "walk_note": "About 1.5 km, free shuttle",
+        "img": None, "img_alt": "",
+        "hotels": [
+            {"name": "Johra Mayassar", "dist": 1500, "stars": 0, "img": None, "alt": "", "note": "Free shuttle to the Haram"},
+            {"name": "Rawafed Al Asimah", "dist": None, "stars": 0, "img": None, "alt": "", "note": "Free shuttle to the Haram"},
+        ],
+        "madinah": "Jood Al Marjan",
+        "bus": {"food": [999, 1049, 1079, 1149, 699], "nofood": [899, 949, 979, 1049, 599]},
+        "air": {"food": [2049, 2059, 2099, 2199, 899], "nofood": [1939, 1949, 1999, 2099, 1199]},
+        "menu": ["Bread, butter, jam · one hot dish · tea · water",
+                 "Gravy · daal · rice · roti · tea · water",
+                 "Gravy · daal · rice · roti · tea · water"],
+        "menu_tbc": True,
+    },
     "bronze": {
         "slug": "bronze-bus",
         "walk": 750, "walk_note": "650–750 m by hotel",
@@ -41,7 +57,27 @@ PACKAGES = {
                  "Starter · non-veg gravy · veg gravy · daal · rice · rumali roti · fresh fruit · salad · tea and water",
                  "Non-veg gravy · veg gravy · daal · rice · rumali roti · sweet dish · salad · tea and water"],
     },
+    "gold": {
+        "slug": "gold-bus",
+        "walk": 300, "walk_note": "About 300 m",
+        "img": None, "img_alt": "",
+        "hotels": [
+            {"name": "Elaf Al Diamond", "dist": 300, "stars": 3, "img": None, "alt": "", "note": "Formerly Barka Mawadda"},
+        ],
+        "bus": {"food": [1729, 1949, 2319, 3049, 699], "nofood": [1629, 1849, 2219, 2949, 599]},
+        "air": {"food": [2819, 3039, 3399, 4129, 899], "nofood": [2719, 2939, 3299, 4029, 1199]},
+        "menu": ["Bread, butter, jam, honey · eggs · veg and non-veg dishes · fruit · tea and juice",
+                 "Starter · two non-veg gravies · veg gravy · daal · biryani or rice · roti · salad · fruit · sweet",
+                 "Two non-veg gravies · veg gravy · daal · rice · roti · salad · sweet dish · tea and water"],
+        "menu_tbc": True,
+    },
 }
+
+
+TIER_ORDER = ["budget", "bronze", "silver", "gold"]
+# lowest published per-person price, sharing room, without meals
+FROM_BUS = min(PACKAGES[k]["bus"]["nofood"][0] for k in TIER_ORDER)
+FROM_AIR = min(PACKAGES[k]["air"]["nofood"][0] for k in TIER_ORDER)
 
 
 def departures(n=10):
