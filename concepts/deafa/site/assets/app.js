@@ -1,127 +1,281 @@
-/* BUILDBOX concept for Deafa — progressive enhancement only.
+/* BUILDBOX concept for Deafa: progressive enhancement only.
    Every section is readable and every CTA works without this file. */
 (() => {
-  document.documentElement.classList.remove("no-js");
-
-  // PLACEHOLDER contact numbers. Swap for Deafa's real WhatsApp/phone before any demo goes live.
+  const root = document.documentElement;
+  // PLACEHOLDER contact number. Swap for Deafa's real WhatsApp before any demo goes live.
   const WA = "971500000000";
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mq = matchMedia("(prefers-reduced-motion: reduce)");
+  let reduce = mq.matches;
+  root.classList.toggle("reduce", reduce);
+  mq.addEventListener?.("change", e => { reduce = e.matches; root.classList.toggle("reduce", reduce); });
+
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const wa = (text) => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
-  const fmt = (d, opts) => d.toLocaleDateString("en-GB", { timeZone: "Asia/Dubai", ...opts });
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const wa = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
+  const isAr = root.lang === "ar";
+  const rtl = root.dir === "rtl";
+  const locale = isAr ? "ar-AE-u-nu-latn" : "en-GB";
+  const fmt = (d, o) => d.toLocaleDateString(locale, { timeZone: "UTC", ...o });
 
-  /* header border once scrolled */
+  /* ---------- header ---------- */
   const hdr = $(".hdr");
-  const onScroll = () => hdr && hdr.classList.toggle("is-stuck", scrollY > 8);
-  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const stuck = () => hdr && hdr.classList.toggle("is-stuck", scrollY > 8);
+  addEventListener("scroll", stuck, { passive: true }); stuck();
 
-  /* next coach: the next Wednesday in Dubai time (bus leaves 9:00 Dubai) */
-  const ticket = $("[data-next]");
-  if (ticket) {
-    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Dubai" }));
-    const d = new Date(now); d.setHours(0, 0, 0, 0);
-    const add = (3 - d.getDay() + 7) % 7;
-    d.setDate(d.getDate() + (add === 0 && now.getHours() >= 9 ? 7 : add));
-    const back = new Date(d); back.setDate(d.getDate() + 10);
-    $("[data-next-date]", ticket).textContent = fmt(d, { weekday: "short", day: "numeric", month: "short" });
-    $$("[data-next-short]").forEach(el => el.textContent = fmt(d, { weekday: "short", day: "numeric", month: "short" }));
-    $("[data-next-back]", ticket).textContent = fmt(back, { weekday: "short", day: "numeric", month: "short" });
-    const days = Math.round((d - new Date(now.toDateString())) / 864e5);
-    $("[data-next-in]", ticket).textContent = days === 0 ? "Leaves today" : days === 1 ? "Leaves tomorrow" : `Leaves in ${days} days`;
-    const label = fmt(d, { weekday: "long", day: "numeric", month: "long" });
-    $$("[data-wa-next]").forEach(a => a.href = wa(`Assalamu alaikum. I'd like to reserve seats on the Umrah coach leaving ${label}. How many seats are left?`));
-  }
+  /* ---------- next coach, Dubai time (coach leaves Dubai 9:00 every Wednesday) ---------- */
+  (() => {
+    const els = $$("[data-next-short]");
+    if (!els.length) return;
+    const dubai = new Date(Date.now() + 4 * 36e5); // UTC+4, no DST
+    const d = new Date(Date.UTC(dubai.getUTCFullYear(), dubai.getUTCMonth(), dubai.getUTCDate()));
+    let add = (3 - d.getUTCDay() + 7) % 7;
+    if (add === 0 && dubai.getUTCHours() >= 9) add = 7;
+    d.setUTCDate(d.getUTCDate() + add);
+    els.forEach(el => el.textContent = fmt(d, { weekday: "short", day: "numeric", month: "short" }));
+    const label = d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+    $$("[data-wa-next]").forEach(a => a.href = wa(`Assalamu alaikum. I would like to reserve seats on the Umrah coach leaving ${label}. How many seats are left?`));
+  })();
 
-  /* language switcher stub: proves RTL + script coverage; strings are drafts */
+  /* ---------- language menu + hero-only stub for UR / ML / TA ---------- */
   const STR = {
-    ar: { dir: "rtl", name: "العربية", h1: "العمرة من الإمارات، كل أسبوع، بلا حيرة.", lede: "حافلة كل أربعاء، وطيران كل خميس. التأشيرة والفنادق القريبة من الحرم والوجبات الهندية والزيارات بسعر واحد، مع فريق واحد يمكنك الاتصال به.", wa: "احجز عبر واتساب", call: "اتصل بنا", pk: "الباقات", dt: "المواعيد", fq: "الأسئلة", next: "الحافلة القادمة" },
-    ur: { dir: "rtl", name: "اردو", h1: "متحدہ عرب امارات سے عمرہ، ہر ہفتے، بغیر کسی الجھن کے۔", lede: "ہر بدھ کو بس، ہر جمعرات کو پرواز۔ ویزا، حرم کے قریب ہوٹل، ہندوستانی کھانا اور زیارت، سب ایک قیمت میں۔", wa: "واٹس ایپ پر بات کریں", call: "کال کریں", pk: "پیکجز", dt: "تاریخیں", fq: "سوالات", next: "اگلی بس" },
-    ml: { dir: "ltr", name: "മലയാളം", h1: "യുഎഇയിൽ നിന്ന് ഉംറ, എല്ലാ ആഴ്ചയും, ആശങ്കയില്ലാതെ.", lede: "എല്ലാ ബുധനാഴ്ചയും ബസ്, എല്ലാ വ്യാഴാഴ്ചയും വിമാനം. വിസ, ഹറമിനടുത്തുള്ള ഹോട്ടൽ, ഇന്ത്യൻ ഭക്ഷണം, സിയാറത്ത് — എല്ലാം ഒരു വിലയിൽ.", wa: "വാട്ട്‌സ്ആപ്പിൽ ബന്ധപ്പെടുക", call: "വിളിക്കുക", pk: "പാക്കേജുകൾ", dt: "തീയതികൾ", fq: "ചോദ്യങ്ങൾ", next: "അടുത്ത ബസ്" },
-    ta: { dir: "ltr", name: "தமிழ்", h1: "அமீரகத்திலிருந்து உம்ரா, ஒவ்வொரு வாரமும், குழப்பமின்றி.", lede: "ஒவ்வொரு புதன்கிழமையும் பேருந்து, ஒவ்வொரு வியாழக்கிழமையும் விமானம். விசா, ஹரம் அருகே ஹோட்டல், இந்திய உணவு, ஸியாரத் — அனைத்தும் ஒரே விலையில்.", wa: "வாட்ஸ்அப்பில் பேசுங்கள்", call: "அழையுங்கள்", pk: "பேக்கேஜ்கள்", dt: "தேதிகள்", fq: "கேள்விகள்", next: "அடுத்த பேருந்து" }
-  };
-  const base = {};
-  $$("[data-i18n]").forEach(el => base[el.dataset.i18n + "|" + $$("[data-i18n='" + el.dataset.i18n + "']").indexOf(el)] = el.textContent);
-  const setLang = (code) => {
-    const s = STR[code];
-    document.documentElement.lang = code;
-    document.documentElement.dir = s ? s.dir : "ltr";
-    $$("[data-i18n]").forEach(el => {
-      const k = el.dataset.i18n;
-      const i = $$("[data-i18n='" + k + "']").indexOf(el);
-      el.textContent = s && s[k] ? s[k] : base[k + "|" + i];
-    });
-    $$(".lang [role=menuitemradio]").forEach(b => b.setAttribute("aria-checked", b.dataset.lang === code));
-    $(".lang > button span").textContent = s ? s.name : "English";
-    $(".i18n-note")?.classList.toggle("show", !!s);
-    try { localStorage.setItem("deafa-lang", code); } catch (e) {}
+    ur: { dir: "rtl", name: "اردو", h1: "متحدہ عرب امارات سے عمرہ، ہر ہفتے، بغیر کسی الجھن کے۔", lede: "ہر بدھ کو بس، ہر جمعرات کو پرواز۔ ویزا، حرم کے قریب ہوٹل، ہندوستانی کھانا اور زیارت، سب ایک قیمت میں۔", wa: "واٹس ایپ پر بات کریں", call: "کال کریں" },
+    ml: { dir: "ltr", name: "മലയാളം", h1: "യുഎഇയിൽ നിന്ന് ഉംറ, എല്ലാ ആഴ്ചയും, ആശങ്കയില്ലാതെ.", lede: "എല്ലാ ബുധനാഴ്ചയും ബസ്, എല്ലാ വ്യാഴാഴ്ചയും വിമാനം. വിസ, ഹറമിനടുത്തുള്ള ഹോട്ടൽ, ഇന്ത്യൻ ഭക്ഷണം, സിയാറത്ത്, എല്ലാം ഒരു വിലയിൽ.", wa: "വാട്ട്‌സ്ആപ്പിൽ ബന്ധപ്പെടുക", call: "വിളിക്കുക" },
+    ta: { dir: "ltr", name: "தமிழ்", h1: "அமீரகத்திலிருந்து உம்ரா, ஒவ்வொரு வாரமும், குழப்பமின்றி.", lede: "ஒவ்வொரு புதன்கிழமையும் பேருந்து, ஒவ்வொரு வியாழக்கிழமையும் விமானம். விசா, ஹரம் அருகே ஹோட்டல், இந்திய உணவு, ஸியாரத், அனைத்தும் ஒரே விலையில்.", wa: "வாட்ஸ்அப்பில் பேசுங்கள்", call: "அழையுங்கள்" }
   };
   const lang = $(".lang");
   if (lang) {
-    const btn = $("button", lang);
-    btn.addEventListener("click", () => { const o = lang.classList.toggle("open"); btn.setAttribute("aria-expanded", o); });
-    $$("[role=menuitemradio]", lang).forEach(b => b.addEventListener("click", () => { setLang(b.dataset.lang); lang.classList.remove("open"); btn.setAttribute("aria-expanded", false); btn.focus(); }));
-    document.addEventListener("click", e => { if (!lang.contains(e.target)) lang.classList.remove("open"); });
-    document.addEventListener("keydown", e => { if (e.key === "Escape" && lang.classList.contains("open")) { lang.classList.remove("open"); btn.focus(); } });
-    let saved = null; try { saved = localStorage.getItem("deafa-lang"); } catch (e) {}
-    const q = new URLSearchParams(location.search).get("lang");
-    if (q || (saved && saved !== "en")) setLang(q || saved);
+    const btn = $("button", lang), menu = $("ul", lang);
+    const open = v => { btn.setAttribute("aria-expanded", v); menu.style.display = v ? "block" : ""; };
+    btn.addEventListener("click", e => { e.stopPropagation(); open(btn.getAttribute("aria-expanded") !== "true"); });
+    document.addEventListener("click", e => { if (!lang.contains(e.target)) open(false); });
+    lang.addEventListener("keydown", e => { if (e.key === "Escape") { open(false); btn.focus(); } });
+    const copy = $(".hero-copy");
+    const targets = copy ? { h1: $(".h1", copy), lede: $(".lede", copy), wa: $(".btn--wa span", copy), call: $(".btn--ghost span", copy) } : {};
+    const base = Object.fromEntries(Object.entries(targets).filter(([, el]) => el).map(([k, el]) => [k, el.textContent]));
+    const baseLang = root.lang, baseDir = root.dir;
+    $$("[data-stub]", lang).forEach(b => b.addEventListener("click", () => {
+      const s = STR[b.dataset.stub];
+      const on = b.getAttribute("aria-pressed") !== "true";
+      $$("[data-stub]", lang).forEach(x => x.setAttribute("aria-pressed", "false"));
+      Object.entries(targets).forEach(([k, el]) => { if (el) el.textContent = on ? s[k] : base[k]; });
+      if (copy) { copy.lang = on ? b.dataset.stub : baseLang; copy.dir = on ? s.dir : baseDir; }
+      b.setAttribute("aria-pressed", String(on));
+      $(".i18n-note")?.classList.toggle("show", on);
+      $("span:last-child", btn).textContent = on ? s.name : (isAr ? "العربية" : "English");
+      open(false);
+    }));
   }
 
-  /* contact dock appears once the hero CTAs scroll away, so it never doubles up */
-  const dock = $(".dock"), anchor = $("[data-dock-anchor]");
-  if (dock && anchor && "IntersectionObserver" in window) {
-    new IntersectionObserver(([e]) => dock.classList.toggle("show", !e.isIntersecting && e.boundingClientRect.top < 0)).observe(anchor);
-  } else if (dock) dock.classList.add("show");
+  /* ---------- journey: one scroll-driven scene ---------- */
+  const journey = $(".journey");
+  if (journey) {
+    const svg = $(".world", journey);
+    const layers = $$(".L", svg).map(g => ({ g, len: +g.dataset.len }));
+    const glows = $$(".glow", svg);
+    const sk = [0, 1, 2].map(i => $("#sk" + i, svg));
+    const sun = $("#sun", svg), moon = $("#moon", svg), stars = $("#stars", svg), dim = $("#dim", svg);
+    const stops = $$(".stop", journey);
+    const railBtns = $$(".rail button", journey);
+    const rail = $(".rail ol", journey);
+    const arriveBtn = $(".arrive .btn", journey);
+    const stage = $(".stage", journey);
+    const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const KEYS = [ // p, top, middle, horizon
+      [0, "#9fb7c9", "#f2c9a0", "#f7e3c4"],
+      [.25, "#8fb3d1", "#cfe0ea", "#f3e7cf"],
+      [.5, "#9fb0c4", "#f0c38c", "#f6d3a0"],
+      [.68, "#1b2440", "#34426a", "#8b7a86"],
+      [1, "#141c2e", "#2b3754", "#6b5a6a"]
+    ].map(([p, ...c]) => [p, c.map(hex)]);
+    const sky = p => {
+      let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0]) i++;
+      const [p0, c0] = KEYS[i], [p1, c1] = KEYS[i + 1];
+      const t = clamp((p - p0) / (p1 - p0));
+      return c0.map((c, j) => `rgb(${c.map((v, k) => Math.round(lerp(v, c1[j][k], t))).join(",")})`);
+    };
+    // each stop owns an equal slice between p=.1 and p=.9; the arrival owns the rest
+    const S0 = .1, S1 = .9, n = stops.length || 5;
+    const stopAt = p => p < S0 ? -1 : p >= S1 ? n : Math.floor((p - S0) / ((S1 - S0) / n));
+    let tx = 0, ty = 0, cx = 0, cy = 0; // pointer parallax (hero reacts to touch and mouse)
+    let last = -1, cur = -2, ticking = false;
+    const progress = () => {
+      const r = journey.getBoundingClientRect();
+      return clamp(-r.top / Math.max(1, r.height - innerHeight));
+    };
+    const draw = () => {
+      ticking = false;
+      const p = progress();
+      cx = lerp(cx, tx, reduce ? 1 : .08); cy = lerp(cy, ty, reduce ? 1 : .08);
+      const moving = Math.abs(cx - tx) + Math.abs(cy - ty) > .002;
+      if (p !== last || moving) {
+        last = p;
+        layers.forEach(({ g, len }, i) => {
+          const depth = [.25, .6, 1, .6, 1][i] ?? 1;
+          g.setAttribute("transform", `translate(${(-p * (len - 1600) - cx * 40 * depth).toFixed(1)} ${(-cy * 14 * depth).toFixed(1)})`);
+        });
+        const [a, b, c] = sky(p);
+        sk[0]?.setAttribute("stop-color", a); sk[1]?.setAttribute("stop-color", b); sk[2]?.setAttribute("stop-color", c);
+        const ts = clamp(p / .62);
+        sun?.setAttribute("transform", `translate(${lerp(260, 1380, ts).toFixed(1)} ${(760 - Math.sin(Math.PI * Math.min(ts, 1) * .92 + .12) * 560).toFixed(1)})`);
+        sun?.setAttribute("opacity", (1 - clamp((p - .56) / .08)).toFixed(3));
+        moon?.setAttribute("opacity", clamp((p - .6) / .12).toFixed(3));
+        stars?.setAttribute("opacity", (clamp((p - .62) / .16) * .9).toFixed(3));
+        dim?.setAttribute("opacity", (clamp((p - .5) / .2) * .5).toFixed(3));
+        glows.forEach(g => g.setAttribute("opacity", clamp((p - .55) / .15).toFixed(3)));
+        const o = 1 - clamp(p / .09);
+        stage.style.setProperty("--o", o.toFixed(3));
+        stage.style.setProperty("--pe", o > .5 ? "auto" : "none");
+        stage.style.setProperty("--rd", (1 - clamp(p / .04)).toFixed(3));
+        const a2 = clamp((p - .91) / .06);
+        stage.style.setProperty("--a", a2.toFixed(3));
+        stage.style.setProperty("--ape", a2 > .6 ? "auto" : "none");
+        if (arriveBtn) arriveBtn.tabIndex = a2 > .6 ? 0 : -1;
+        rail?.style.setProperty("--p", clamp((p - S0) / (S1 - S0)).toFixed(4));
+        const s = stopAt(p);
+        if (s !== cur) {
+          cur = s;
+          stops.forEach((el, i) => el.classList.toggle("on", i === s));
+          railBtns.forEach((el, i) => { el.classList.toggle("on", i === s); el.classList.toggle("done", i < s); });
+        }
+      }
+      if (moving) req();
+    };
+    const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } };
+    addEventListener("scroll", req, { passive: true });
+    addEventListener("resize", req);
+    stage.addEventListener("pointermove", e => {
+      if (reduce || e.pointerType === "touch") return;
+      const r = stage.getBoundingClientRect();
+      tx = ((e.clientX - r.left) / r.width - .5) * (rtl ? -1 : 1) * 2;
+      ty = ((e.clientY - r.top) / r.height - .5) * 2;
+      req();
+    });
+    stage.addEventListener("pointerleave", () => { tx = ty = 0; req(); });
+    // on phones, tilting the phone drives the same parallax
+    addEventListener("deviceorientation", e => {
+      if (reduce || e.gamma == null) return;
+      tx = clamp(e.gamma / 30, -1, 1); ty = clamp((e.beta - 45) / 40, -1, 1); req();
+    }, { passive: true });
+    railBtns.forEach((b, i) => b.addEventListener("click", () => {
+      const r = journey.getBoundingClientRect();
+      const p = S0 + (i + .5) * (S1 - S0) / n;
+      scrollTo({ top: scrollY + r.top + p * (r.height - innerHeight), behavior: reduce ? "auto" : "smooth" });
+    }));
+    draw();
+  }
 
-  /* reveal */
-  if (!reduce && "IntersectionObserver" in window) {
+  /* ---------- deck: cards are dealt from one stack as they scroll in (desktop) ---------- */
+  const deck = $(".deck");
+  if (deck) {
+    const cards = $$(".card", deck);
+    const wide = matchMedia("(min-width: 900px)");
+    const setup = () => cards.forEach((c, i) => {
+      const off = (1 - i) * (c.offsetWidth + 22) * (rtl ? -1 : 1);
+      c.style.setProperty("--dx", wide.matches ? off + "px" : "0px");
+      c.style.setProperty("--r", wide.matches ? [-7, 0, 7][i] * (rtl ? -1 : 1) + "deg" : "0deg");
+    });
+    let t0 = false;
+    const tick = () => {
+      t0 = false;
+      if (!wide.matches || reduce) { deck.style.setProperty("--t", 1); return; }
+      const r = deck.getBoundingClientRect();
+      deck.style.setProperty("--t", clamp((innerHeight * .95 - r.top) / (innerHeight * .5)).toFixed(3));
+    };
+    setup(); tick();
+    addEventListener("resize", () => { setup(); tick(); });
+    addEventListener("scroll", () => { if (!t0) { t0 = true; requestAnimationFrame(tick); } }, { passive: true });
+  }
+
+  /* ---------- reveal + steps route ---------- */
+  if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
     $$(".reveal").forEach(el => io.observe(el));
   } else $$(".reveal").forEach(el => el.classList.add("in"));
-
-  /* route line in "how it works" fills as you read */
-  const steps = $(".steps");
-  if (steps && !reduce) {
-    const route = $(".route", steps);
-    const upd = () => {
-      const r = steps.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (innerHeight * .6 - r.top) / r.height));
-      route.style.setProperty("--p", p.toFixed(3));
-    };
-    addEventListener("scroll", upd, { passive: true }); upd();
+  const route = $(".steps .route");
+  if (route) {
+    const steps = route.parentElement;
+    const f = () => { const r = steps.getBoundingClientRect(); route.style.setProperty("--p", reduce ? 1 : clamp((innerHeight * .7 - r.top) / r.height).toFixed(3)); };
+    addEventListener("scroll", () => requestAnimationFrame(f), { passive: true }); f();
   }
 
-  /* ticker: duplicate once for a seamless loop */
-  const track = $(".ticker-track");
-  if (track && !reduce) track.innerHTML += track.innerHTML.replace(/<span/g, '<span aria-hidden="true"');
-
-  /* calendar: pick a date, get a pre-written WhatsApp message */
-  const picked = $(".picked");
-  $$(".month button").forEach(b => b.addEventListener("click", () => {
-    $$(".month button[aria-pressed=true]").forEach(x => x.setAttribute("aria-pressed", "false"));
-    b.setAttribute("aria-pressed", "true");
-    const mode = b.classList.contains("bus") ? "coach" : "flight";
-    const label = b.dataset.label;
-    $("strong", picked).textContent = label;
-    $("[data-picked-meta]", picked).textContent = mode === "coach" ? "Coach · boards Sharjah 8:00, Dubai 9:00 · back 10 days later" : "Flight · timings confirmed on booking";
-    $("a", picked).href = wa(`Assalamu alaikum. I'd like to reserve the Umrah ${mode} on ${label}. Please share prices and seats left.`);
-  }));
-
-  /* package builder (package page) */
-  const form = $(".builder form");
-  if (form) {
-    const out = $("output", form), total = $("[data-total]", form), per = $("[data-per]", form), go = $("[data-wa-book]", form);
-    let n = 2;
-    $$(".stepper button", form).forEach(b => b.addEventListener("click", () => { n = Math.min(12, Math.max(1, n + (+b.dataset.step))); out.textContent = n; calc(); }));
-    const calc = () => {
-      const room = form.room.value, meals = form.meals.value, date = form.date.value;
-      const price = +$(`input[name=room][value=${room}]`, form).dataset[meals];
-      per.textContent = "AED " + price.toLocaleString("en-US");
-      total.textContent = "AED " + (price * n).toLocaleString("en-US");
-      go.href = wa(`Assalamu alaikum. I'd like to book Bronze Umrah by bus (${meals === "food" ? "with meals" : "without meals"}), ${room} room, ${n} pilgrim${n > 1 ? "s" : ""}, departing ${date}. Estimated AED ${(price * n).toLocaleString("en-US")}. Please confirm.`);
-      $$(".seg small[data-room]", form).forEach(s => s.textContent = "AED " + (+$(`input[value=${s.dataset.room}]`, form).dataset[meals]).toLocaleString("en-US"));
+  /* ---------- dock: shows once the hero buttons leave the screen ---------- */
+  const dock = $(".dock");
+  if (dock) {
+    const anchor = $("[data-dock-anchor]");
+    const f = () => {
+      let show;
+      // desktop keeps WhatsApp in the header, so the dock waits until the journey is over
+      if (journey) show = innerWidth < 900 ? journey.getBoundingClientRect().top < -innerHeight * .4 : journey.getBoundingClientRect().bottom < innerHeight * .6;
+      else show = anchor ? anchor.getBoundingClientRect().bottom < 0 : scrollY > 300;
+      dock.classList.toggle("show", show); root.classList.toggle("dock-on", show);
     };
-    form.addEventListener("change", calc); calc();
+    addEventListener("scroll", () => requestAnimationFrame(f), { passive: true }); f();
+  }
+
+  /* ---------- calendar ---------- */
+  const picked = $(".picked");
+  if (picked) {
+    const strong = $("strong", picked), meta = $("[data-picked-meta]", picked), link = $(".btn--wa", picked);
+    const legend = $$(".legend span").map(s => s.textContent.trim());
+    $$(".month button").forEach(b => b.addEventListener("click", () => {
+      $$(".month button[aria-pressed=true]").forEach(x => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      const air = b.classList.contains("air");
+      strong.textContent = b.dataset.label;
+      meta.textContent = legend[air ? 1 : 0] || "";
+      link.href = wa(`Assalamu alaikum. I would like to reserve the Umrah ${air ? "flight" : "coach"} on ${b.dataset.en}. Which rooms are left?`);
+      picked.classList.remove("flash"); void picked.offsetWidth; picked.classList.add("flash");
+    }));
+  }
+
+  /* ---------- package builder ---------- */
+  $$("form[data-prices]").forEach(form => {
+    const prices = JSON.parse(form.dataset.prices);
+    const rooms = ["sharing", "quad", "triple", "double"];
+    const out = $("output", form);
+    let n = 2;
+    const val = name => (form.querySelector(`[name=${name}]:checked`) || {}).value;
+    const nf = new Intl.NumberFormat("en-AE");
+    const upd = () => {
+      const tier = val("tier") || Object.keys(prices)[0];
+      const meals = val("meals") || "food";
+      const room = val("room") || "sharing";
+      const per = prices[tier][meals][rooms.indexOf(room)];
+      $$("[data-room]", form).forEach(s => s.textContent = "AED " + nf.format(prices[tier][meals][rooms.indexOf(s.dataset.room)]));
+      $("[data-per]", form).textContent = "AED " + nf.format(per);
+      $("[data-total]", form).textContent = "AED " + nf.format(per * n);
+      out.textContent = n;
+      const date = form.elements.date.value;
+      const msg = `Assalamu alaikum. I would like to book ${form.dataset.pkg}${val("tier") ? " (" + tier + " hotels)" : ""}.\nDeparture: ${date}\nRoom: ${room}\nMeals: ${meals === "food" ? "with 3 meals" : "without meals"}\nPilgrims: ${n}\nEstimate: AED ${nf.format(per * n)} (AED ${nf.format(per)} each)`;
+      $("[data-wa-book]", form).href = wa(msg);
+      document.dispatchEvent(new CustomEvent("deafa:room", { detail: { room, tier } }));
+    };
+    $$("[data-step]", form).forEach(b => b.addEventListener("click", () => { n = clamp(n + +b.dataset.step, 1, 20); upd(); }));
+    form.addEventListener("change", upd);
+    upd();
+  });
+
+  /* ---------- 3D explorers: loaded only when one is about to be seen ---------- */
+  const spots = $$("[data-3d]");
+  if (spots.length) {
+    const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+    if (!gl) spots.forEach(s => s.classList.add("no-gl"));
+    else {
+      let loading = false;
+      const src = ($("script[src$='app.js']")?.src || "").replace(/app\.js.*$/, "world3d.js");
+      const load = () => {
+        if (loading) return; loading = true;
+        const s = document.createElement("script"); s.src = src; s.async = true;
+        s.onload = () => window.Deafa3D && window.Deafa3D.mount(spots, { reduce: () => reduce, rtl, isAr });
+        s.onerror = () => spots.forEach(x => x.classList.add("no-gl"));
+        document.head.appendChild(s);
+      };
+      if ("IntersectionObserver" in window) {
+        const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "500px 0px" });
+        spots.forEach(s => io.observe(s));
+      } else load();
+    }
   }
 })();

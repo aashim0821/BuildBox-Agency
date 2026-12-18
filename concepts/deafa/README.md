@@ -2,12 +2,16 @@
 
 Unsolicited homepage and package-page concept for Deafa Tourism (Umm Hurair, Dubai). **Not affiliated with Deafa. Do not deploy publicly under their name or domain.** Every page carries a "BUILDBOX concept for Deafa" ribbon and `noindex`. The concept lives outside `public/`, so the agency site's Vercel build never ships it.
 
-- `site/index.html`: homepage
-- `site/packages/bronze-bus.html`: Bronze by coach package page
-- `screenshots/`: before (live site, 18 Dec 2026) and after, desktop and mobile, plus side-by-side `compare-*.jpg`
-- `tools/build_calendar.py`: regenerates the departure calendar and ticker
+**Version 2** (this one) keeps the Stone & Ink direction and adds what the simplyworks.agency reference does best: a world you move through. The hero is a scroll-driven coach window from Dubai to Makkah, and three 3D explorers let families see the decisions they're making: the walk from each hotel to the Haram, the room with four, three or two beds, and the coach racing the flight.
 
-Run locally: `python3 -m http.server 8765 --directory concepts/deafa/site`, then open http://localhost:8765. Add `?lang=ar` (or `ur`, `ml`, `ta`) to see the RTL and script stubs.
+- `site/index.html` (English) and `site/ar/index.html` (Arabic, full RTL)
+- `site/packages/bronze-bus.html`, `silver-bus.html`, `air.html`
+- `site/assets/world3d.js`: the 3D explorers (three.js, bundled), loaded only when you scroll near one
+- `src/`: everything is generated from `data.py` (prices, dates, strings), `scene.py` (the journey illustration), `x3d.py` (3D sections) and `build.py`. Edit data, then `python3 concepts/deafa/src/build.py`
+- `src/3d/world3d.js`: 3D source. Rebuild with `npm i three esbuild` in any folder, then `NODE_PATH=<that folder>/node_modules node concepts/deafa/src/3d/build.mjs`
+- `screenshots/`: before (live site, 18 Dec 2026) and after, plus side-by-side `compare-*.jpg`
+
+Run locally: `python3 -m http.server 8765 --directory concepts/deafa/site`, then open http://localhost:8765 (the 3D views need a server, not a double-clicked file). Use the language menu for Arabic, and Urdu, Malayalam and Tamil hero stubs.
 
 ---
 
@@ -29,6 +33,7 @@ Fair warning first: the live site is not a weak template. It already has a next-
 **Inclusions and data**
 - There's no "not included" list anywhere on the homepage. The words "not included" and "exclude" appear zero times.
 - The meningitis vaccine is never mentioned, but it's the document most likely to delay a visa.
+- The buffet photo looks AI-generated (impossible plate geometry, melted serving spoons) and the desert caravan is stock. Neither shows Deafa's real kitchen or coach, so both undermine the real group photos that sit nearby.
 - The numbers contradict each other. The Bronze page says "about 900 m", yet its own hotel cards say 750 m (Burj Al Deafah) and 650 m (Waref Al Deafah).
 - Bronze page, infant prices: Air with food is AED 899 but Air without food is AED 1,199, so the cheaper meal option costs more. That's probably a data error.
 - Every "Details" link on the Budget, Bronze, Silver and Gold bus cards goes to the same `/umrah-from-dubai-by-bus-with-food` page.
@@ -53,29 +58,37 @@ Fair warning first: the live site is not a weak template. It already has a next-
 
 ## 3. Key decisions
 
-1. **Every hero answers when, how much and who to talk to.** The next coach date (computed live in Dubai time), "from AED 899" and WhatsApp plus call buttons. Everything else waits.
-2. **Three columns, not five tiers.** The comparison table shows Bronze, Silver and Air, because those cover about 90% of decisions. Budget and Gold are mentioned in a note. Rows are ordered by what families actually weigh: walking distance first.
-3. **"Not included" is a full column, styled as equal to "Included".** Hiding costs is what kills trust after the booking.
-4. **The calendar and booking builder write the WhatsApp message.** Picking a date, room, meals and pilgrim count produces one complete message ("Bronze by bus, with meals, quad, 3 pilgrims, Wed 13 Jan, est. AED 3,447"). The customer still talks to a human, but staff get a qualified lead first time.
-5. **Placeholders are designed, not lorem.** Each photo slot carries its shot direction, and each review slot carries the rule for picking it. That makes them a brief for Deafa's own team.
-6. **RTL is built in.** Logical CSS properties throughout, so Arabic and Urdu flip with one `dir` change. The ticker reverses direction and the ticket's punched notches swap sides.
-7. **Performance budget.** Plain HTML/CSS and 3 KB of JS, self-hosted fonts (about 140 KB total page weight), no frameworks. Lighthouse mobile scores: 99 Performance, 100 Accessibility, 100 Best Practices on both pages. SEO shows 60 only because the concept is deliberately `noindex`.
+1. **Every hero answers when, how much and who to talk to.** The next coach date (computed live in Dubai time), "from AED 899" and WhatsApp plus call buttons sit in the first screen, before any story.
+2. **The hero is the journey itself.** First-time pilgrims' biggest unknown is the trip: what happens at the border, where you put on ihram, when you arrive. Scrolling rides the coach through five stops (Sharjah and Dubai, the desert, Al Ghuwaifat, the Meeqat, Makkah) with day turning to night, and ends on the Talbiyah. It teaches the itinerary without a paragraph of text. Mouse movement and phone tilt add parallax, so the first screen responds before you scroll. A "skip the journey" link and the rail let anyone jump straight on.
+3. **3D only where it answers a money question.** Each 3D view exists because a family is trading money for something they can't picture:
+   - *Drone view (distance).* Silver costs about AED 130 more than Bronze, mostly for 500 m instead of 650 to 750 m. Numbers don't land; a walk does. The drone flies to the hotel and walks the route, showing minutes at a normal pace and at an older parent's pace, five prayers a day.
+   - *Room view (4, 3 or 2 beds).* The price gap between quad and double is about AED 300 per person. The same 4 × 5 m room shows how floor space per person drops from 7.5 m² to 2.8 m², from above, from the door, and from the bed. It also says plainly that "sharing" means four pilgrims of the same gender who may be strangers. On package pages it's linked to the booking builder, so choosing a room in one changes the other.
+   - *Coach or flight.* Both leave at 09:00 Wednesday. The flight family is in Makkah by evening while the coach is still crossing Saudi Arabia overnight, with prices beside each. Drag sideways to scrub time.
+4. **Three columns, not five tiers.** Bronze, Silver and Air cover most decisions; Budget and Gold are noted. The cards are "dealt" from one stack as you scroll (desktop), echoing simplyworks' card deck.
+5. **"Not included" is a full column, equal to "Included".** Hiding costs is what kills trust after the booking.
+6. **The calendar and booking builder write the WhatsApp message.** Date, room, meals and pilgrims become one complete message with an estimate, so staff get a qualified lead first time.
+7. **Real photos only.** v2 uses Deafa's own group, hotel and room photos from their site and drops the stock and AI-looking images. Reviews and the licence block remain clearly marked placeholders.
+8. **Arabic is a real page, not a toggle.** Full Arabic home with RTL layout from the same stylesheet (logical CSS properties), Amiri for headings and IBM Plex Sans Arabic for text. The 3D labels and panels are translated too.
+9. **Speed is protected.** The page is plain HTML and CSS with a 16 KB script. The 3D bundle (about 155 KB gzipped) loads only when you scroll near a 3D view, renders only while on screen, and falls back to the same facts as text if WebGL isn't available. Lighthouse mobile, served compressed as any host would: Performance 94 (home), 90 (Arabic), 97 (package pages); Accessibility 100; Best Practices 100 on every page. SEO shows 63 only because the concept is deliberately `noindex`.
+10. **Reduced motion is respected.** The 3D cameras jump instead of flying, cards don't deal, and fades are off.
 
 ## 4. Pitch summary (5 lines)
 
 1. **What's wrong now:** your site looks like everyone's. The same stock Haram photo appears on every tier, there's no licence, no reviews and no "not included" list, and it's 35 phone screens long.
-2. **What we fixed:** one calm page that answers when, how much and who to call in the first screen, with one honest table comparing Bronze, Silver and Air.
-3. **Trust:** a licence block, real dated group photos, sourced reviews, and a plain "what you pay for, and what you don't".
-4. **Conversion:** pick a date, room and pilgrims, and the site writes a complete WhatsApp booking message, so your team gets ready-to-quote leads instead of "price?".
-5. **Expected impact:** fewer back-and-forth chats per booking and more enquiries from first-time families who currently leave unsure. We'd measure it from the WhatsApp clicks and message completeness in the first 30 days. These are hypotheses, not promised numbers.
+2. **What we built:** a site that lets a family *see* their Umrah before they pay: ride the coach from Dubai to Makkah, fly over the hotels to see the walk, and stand inside the room they're choosing.
+3. **Trust:** your real groups and hotels, a licence block, sourced reviews and a plain "what you pay for, and what you don't", in English and Arabic.
+4. **Conversion:** every choice (tier, room, date, pilgrims) writes a complete WhatsApp booking message, so your team gets ready-to-quote leads instead of "price?".
+5. **Expected impact:** fewer back-and-forth chats, more confident upgrades to Silver and smaller rooms, and more first-time families who stay. We'd measure WhatsApp clicks, message completeness and tier mix in the first 30 days. These are hypotheses, not promised numbers.
 
 ## 5. What I couldn't check
 
 - **Licence numbers, review sources, real photos and office hours** were not available, so all are placeholders.
 - **Nights for Air packages, coach journey time, visa processing time and "not included" items** were inferred and are marked "confirm" on the page.
+- **3D views are illustrations, and say so on the page.** The Makkah city and hotel directions are invented; only the walking distances are Deafa's figures (walking times assume 75 and 45 m a minute). The room is an illustrative 4 × 5 m, not a measured Deafa room. The route map is stylised; the 26-hour coach and 7-hour flight timings (including 2.5 h at the airport and a 1.5 h transfer from Jeddah) are estimates, and Deafa's departure airport and arrival city weren't published.
+- **3D on real phones** was checked in headless Chromium with software rendering only, not on an actual low-end Android or iPhone. Frame rate on older phones is the main risk.
 - **Prices** were copied from the live site on 18 Dec 2026. The brief said Bronze starts around AED 899, but the live site lists AED 899 for **Budget** without meals; Bronze starts at AED 999.
 - **Translations** for Arabic, Urdu, Malayalam and Tamil are drafts for layout testing and need native review. Urdu, Malayalam and Tamil rely on system fonts (Noto on Android); Nastaliq for Urdu was not loaded.
 - **Lighthouse on the live site** was not run because this environment can't reach deafagroup.com. The speed figures above came from the browser's own timing on one connection.
-- **Real devices** were not tested. iOS Safari, low-end Android and screen readers were checked only by automated audit and headless Chromium.
+- **Other real-device checks** were not done. iOS Safari, low-end Android and screen readers were checked only by automated audit and headless Chromium.
 - **The vaccine rule** comes from the Saudi Ministry of Health's Umrah health regulations ([moh.gov.sa](https://www.moh.gov.sa/en/HealthAwareness/Pilgrims-Health/Documents/Health-Regulations-Umrah-EN.pdf)). It should be rechecked before launch.
 - **Phone and WhatsApp numbers** in the concept are placeholders (+971 50 000 0000), so a test click never messages Deafa.

@@ -1,0 +1,212 @@
+"""The three 3D explorers: markup, strings and data (EN + AR).
+
+Each block renders readable HTML first (a static fallback with the same facts),
+then site/assets/world3d.js turns it into a live 3D view when WebGL is available.
+"""
+import json
+import math
+
+from data import PACKAGES, aed
+
+# ----------------------------------------------------------------- strings
+S = {
+    "en": dict(
+        d_k="Drone view", d_h="How far is the walk, <em>really</em>?",
+        d_lede="Five prayers a day can mean ten walks to the Haram and back. Pick a tier and we fly you to its hotel, then walk the route at a pilgrim's pace.",
+        tier="Tier", bronze="Bronze", silver="Silver", hotel="Hotel", to_haram="To the Haram", walking="Walking", older="With older parents",
+        replay="Walk it again", compare="All hotels from above", compare_name="All four Deafa hotels",
+        d_note="An illustrative city, not a map: hotel directions are invented. Distances are Deafa's own figures; walking times are estimates at 75 m and 45 m a minute.",
+        haram="Masjid al-Haram", tower="Clock Tower", min="min",
+        d_air="Flying? You choose Bronze or Silver hotels too, so the same walk applies.",
+        r_k="Room view", r_h="What four, three or two beds <em>feel</em> like.",
+        r_lede="Same room, different number of beds. Switch the room type, then stand in the doorway or lie on the bed to see the space you'll share.",
+        r_type="Room type", r_view="View", above="From above", door="From the door", bed="From the bed",
+        beds="Beds", free="Floor to move around", each="Each person", who="Who's in it", per="Per person",
+        who_sharing="4 pilgrims of the same gender, not always from your group", who_quad="Your family of four", who_triple="Your family of three", who_double="The two of you",
+        sharing="Sharing", quad="Quad", triple="Triple", double="Double",
+        r_note="Illustrative 4 × 5 m room for comparison. Real sizes vary by hotel and floor; Deafa to confirm.", r_real="A real Deafa quad room", qibla="Prayer mat",
+        price_note="Bronze by coach, with meals",
+        x_k="Coach or flight", x_h="Leave together. See who <em>arrives</em> first.",
+        x_lede="The coach is the gentle-on-the-wallet way; the flight saves about a day each way. Press play, or drag sideways to move through the trip.",
+        play="Play the trip", coach="By coach", flight="By flight", from_="from",
+        bus_road="On the road", air_airport="At the airport", air_flying="In the air", air_transfer="Transfer to Makkah", arrived="Arrived in Makkah",
+        at_border="Crossing at Al Ghuwaifat", at_riyadh="Rest stop near Riyadh", at_meeqat="Ihram at the Meeqat",
+        bus_total="≈ 26 h to the hotel", air_total="≈ 7 h door to hotel",
+        bus_ihram="Ihram at Qarn al-Manazil, on the way.", air_ihram="Wear ihram before the plane crosses the Meeqat.",
+        x_note="Route and times sketched for illustration (≈ 1,900 km by road). Departure airport and exact times come with your booking.",
+        days=["Wednesday", "Thursday", "Friday"],
+        p_dxb="Dubai", p_border="Al Ghuwaifat border", p_riyadh="Riyadh", p_meeqat="Meeqat", p_mak="Makkah", p_jed="Jeddah", p_mad="Madinah",
+        loading="Loading the 3D view", drag="Drag to turn", drag_time="Drag to scrub time", fb="3D view unavailable on this device. Same facts:",
+    ),
+    "ar": dict(
+        d_k="منظر من الأعلى", d_h="كم تبعد المسافة <em>حقاً</em>؟",
+        d_lede="خمس صلوات في اليوم قد تعني عشر رحلات مشي إلى الحرم وعودة. اختر الفئة، وسنحلّق بك إلى فندقها ثم نمشي الطريق بخطى المعتمر.",
+        tier="الفئة", bronze="البرونزية", silver="الفضية", hotel="الفندق", to_haram="إلى الحرم", walking="مشياً", older="مع الوالدين كبار السن",
+        replay="امشِ الطريق مجدداً", compare="كل الفنادق من الأعلى", compare_name="فنادق ديفا الأربعة",
+        d_note="مدينة توضيحية وليست خريطة: اتجاهات الفنادق غير حقيقية. المسافات من أرقام ديفا، وأوقات المشي تقديرية بسرعة 75 و45 متراً في الدقيقة.",
+        haram="المسجد الحرام", tower="برج الساعة", min="دقيقة",
+        d_air="مسافر بالطيران؟ تختار الفنادق البرونزية أو الفضية أيضاً، فالمسافة نفسها.",
+        r_k="منظر الغرفة", r_h="كيف تبدو الغرفة بأربعة أو ثلاثة أو سريرين.",
+        r_lede="الغرفة نفسها بعدد مختلف من الأسرّة. غيّر نوع الغرفة، ثم قف عند الباب أو استلقِ على السرير لترى المساحة.",
+        r_type="نوع الغرفة", r_view="المنظر", above="من الأعلى", door="من الباب", bed="من السرير",
+        beds="الأسرّة", free="المساحة للحركة", each="لكل شخص", who="من يشاركك", per="للشخص",
+        who_sharing="4 معتمرين من الجنس نفسه، ليسوا دائماً من مجموعتك", who_quad="عائلتك المكونة من أربعة", who_triple="عائلتك المكونة من ثلاثة", who_double="أنتما الاثنان",
+        sharing="مشتركة", quad="رباعية", triple="ثلاثية", double="ثنائية",
+        r_note="غرفة توضيحية بمساحة 4 × 5 م للمقارنة. المساحات الفعلية تختلف حسب الفندق، وتؤكدها ديفا.", r_real="غرفة رباعية حقيقية لدى ديفا", qibla="سجادة صلاة",
+        price_note="البرونزية بالحافلة مع الوجبات",
+        x_k="حافلة أم طيران", x_h="انطلقوا معاً، وانظر من <em>يصل</em> أولاً.",
+        x_lede="الحافلة أرحم بالميزانية، والطيران يوفّر نحو يوم في كل اتجاه. اضغط تشغيل، أو اسحب جانباً للتنقل في الرحلة.",
+        play="شغّل الرحلة", coach="بالحافلة", flight="بالطيران", from_="من",
+        bus_road="على الطريق", air_airport="في المطار", air_flying="في الجو", air_transfer="الانتقال إلى مكة", arrived="الوصول إلى مكة",
+        at_border="العبور من الغويفات", at_riyadh="استراحة قرب الرياض", at_meeqat="الإحرام من الميقات",
+        bus_total="≈ 26 ساعة حتى الفندق", air_total="≈ 7 ساعات من البيت إلى الفندق",
+        bus_ihram="الإحرام من قرن المنازل في الطريق.", air_ihram="البس الإحرام قبل أن تعبر الطائرة الميقات.",
+        x_note="الطريق والأوقات توضيحية (نحو 1,900 كم براً). مطار المغادرة والأوقات الدقيقة تصلك مع الحجز.",
+        days=["الأربعاء", "الخميس", "الجمعة"],
+        p_dxb="دبي", p_border="منفذ الغويفات", p_riyadh="الرياض", p_meeqat="الميقات", p_mak="مكة المكرمة", p_jed="جدة", p_mad="المدينة المنورة",
+        loading="جارٍ تحميل المنظر ثلاثي الأبعاد", drag="اسحب للتدوير", drag_time="اسحب للتنقل في الوقت", fb="المنظر ثلاثي الأبعاد غير متاح على هذا الجهاز. المعلومات نفسها:",
+    ),
+}
+
+HOTEL_AR = {"Burj Al Deafah": "برج الضيافة", "Waref Al Deafah": "وارف الضيافة", "Waha Al Deafah": "واحة الضيافة", "Dar Al Khalil Al Rushad": "دار الخليل الرشاد"}
+
+# routes follow the road grid from a Haram gate (1 unit = 10 m); the last leg is trimmed to Deafa's distance
+ROUTES = {
+    "Waha Al Deafah": dict(gate=[18, -6], legs=[["n", 12], ["e", 12], ["n", 12], ["e", 0]], side="n"),
+    "Dar Al Khalil Al Rushad": dict(gate=[18, 6], legs=[["s", 12], ["e", 12], ["s", 12], ["e", 0]], side="s"),
+    "Burj Al Deafah": dict(gate=[-18, 10], legs=[["s", 20], ["w", 24], ["s", 24], ["w", 0]], side="s"),
+    "Waref Al Deafah": dict(gate=[-18, -10], legs=[["n", 20], ["w", 24], ["n", 0]], side="w"),
+}
+
+PLACES = [
+    dict(id="dxb", key="p_dxb", lon=55.30, lat=25.20, big=True, kind="city"),
+    dict(id="border", key="p_border", lon=51.60, lat=24.10, kind="stop"),
+    dict(id="riyadh", key="p_riyadh", lon=46.68, lat=24.71, kind="city"),
+    dict(id="meeqat", key="p_meeqat", lon=40.42, lat=21.63, kind="holy", anchor="e"),
+    dict(id="mak", key="p_mak", lon=39.83, lat=21.42, big=True, kind="holy", anchor="s"),
+    dict(id="jed", key="p_jed", lon=39.17, lat=21.54, kind="city", anchor="w"),
+    dict(id="mad", key="p_mad", lon=39.61, lat=24.47, kind="holy"),
+]
+ROAD = [[55.30, 25.20], [54.55, 24.40], [53.6, 24.12], [52.7, 24.12], [51.60, 24.10], [50.8, 24.3], [49.07, 24.15], [47.6, 24.55],
+        [46.68, 24.71], [45.28, 24.07], [43.6, 23.3], [42.17, 22.73], [41.2, 22.1], [40.42, 21.63], [39.83, 21.42]]
+
+
+def _frac(point):
+    """Fraction of the drawn road length at the road point nearest `point` (same plain-degree space as the 3D map)."""
+    seg = [math.dist(ROAD[i], ROAD[i + 1]) for i in range(len(ROAD) - 1)]
+    tot = sum(seg)
+    i = min(range(len(ROAD)), key=lambda k: math.dist(ROAD[k], point))
+    return round(sum(seg[:i]) / tot, 3)
+
+
+def _j(obj):
+    return json.dumps(obj, ensure_ascii=False).replace("</", "<\\/")
+
+
+def head(eyebrow, h, lede, idx=""):
+    return f'<div class="sec-head reveal"><p class="eyebrow">{idx}{eyebrow}</p><h2 class="h2">{h}</h2><p class="lede">{lede}</p></div>'
+
+
+def view(s, hint):
+    return (f'<div class="x3d-view"><div class="x3d-canvas"></div><div class="x3d-labels" aria-hidden="true"></div>'
+            f'<div class="x3d-load" aria-hidden="true"><i></i>{s["loading"]}</div><p class="x3d-hint" aria-hidden="true">{hint}</p></div>')
+
+
+def drone(lang, start="silver", air=False, sid="distance"):
+    s = S[lang]
+    nm = (lambda n: HOTEL_AR.get(n, n)) if lang == "ar" else (lambda n: n)
+    hotels = []
+    for tier in ("bronze", "silver"):
+        for h in PACKAGES[tier]["hotels"]:
+            hotels.append(dict(id=h["name"].lower().replace(" ", "-"), name=nm(h["name"]), tier=tier, dist=h["dist"], stars=h["stars"], **ROUTES[h["name"]]))
+    data = dict(start=start, hotels=hotels, s={k: s[k] for k in ("haram", "tower", "min", "compare_name")})
+    fb = "".join(f'<li><b>{h["name"]}</b> <span>{s[h["tier"]]} · {h["dist"]} m · ≈ {round(h["dist"] / 75)}–{round(h["dist"] / 45)} {s["min"]}</span></li>' for h in hotels)
+    b_range = "–".join(str(x) for x in sorted({h["dist"] for h in hotels if h["tier"] == "bronze"}))
+    return f"""<section class="x3s" id="{sid}" aria-labelledby="h-{sid}">
+  <div class="wrap">
+    {head(s['d_k'], s['d_h'], s['d_lede']).replace('<h2 class="h2">', f'<h2 class="h2" id="h-{sid}">')}
+    <div class="x3d x3d--drone" data-3d="drone">
+      <script type="application/json" class="x3d-data">{_j(data)}</script>
+      {view(s, s['drag'])}
+      <div class="x3d-panel">
+        <div class="seg2" role="group" aria-label="{s['tier']}">
+          <button type="button" data-tier="bronze" aria-pressed="false">{s['bronze']}<small class="num">{b_range} m</small></button>
+          <button type="button" data-tier="silver" aria-pressed="false">{s['silver']}<small class="num">500 m</small></button>
+        </div>
+        <div class="x3d-hotels" data-hotels></div>
+        <dl class="x3d-hud">
+          <div class="wide"><dt>{s['hotel']}</dt><dd data-hud-name>…</dd></div>
+          <div><dt>{s['to_haram']}</dt><dd class="num big" data-hud-dist>…</dd></div>
+          <div><dt>{s['walking']}</dt><dd data-hud-walk>…</dd></div>
+          <div><dt>{s['older']}</dt><dd data-hud-slow>…</dd></div>
+        </dl>
+        <div class="x3d-meter" data-hud-meter aria-hidden="true"><i></i><b class="num">0 m</b></div>
+        <div class="x3d-acts"><button type="button" class="btn btn--line btn--sm" data-act="replay">{s['replay']}</button><button type="button" class="btn btn--line btn--sm" data-act="compare">{s['compare']}</button></div>
+        {'<p class="x3d-air">' + s['d_air'] + '</p>' if air else ''}
+      </div>
+      <div class="x3d-fallback"><p>{s['fb']}</p><ul>{fb}</ul></div>
+    </div>
+    <p class="data-note">{s['d_note']}</p>
+  </div>
+</section>"""
+
+
+def room(lang, tier="bronze", mode="bus", meals="food", start="quad", sid="rooms", root=""):
+    s = S[lang]
+    prices = dict(zip(["sharing", "quad", "triple", "double"], PACKAGES[tier][mode][meals][:4]))
+    data = dict(start=start, prices=prices, s={k: s[k] for k in ("qibla", "who_sharing", "who_quad", "who_triple", "who_double")})
+    rooms = "".join(f'<button type="button" data-room-pick="{r}" aria-pressed="false">{s[r]}<small class="num">AED {aed(prices[r])}</small></button>' for r in ["sharing", "quad", "triple", "double"])
+    views = "".join(f'<button type="button" data-view="{v}" aria-pressed="false">{s[v]}</button>' for v in ["above", "door", "bed"])
+    fb = "".join(f'<li><b>{s[r]}</b> <span>{n} · {s["who_" + r]} · AED {aed(prices[r])}</span></li>' for r, n in [("sharing", 4), ("quad", 4), ("triple", 3), ("double", 2)])
+    return f"""<section class="x3s x3s--room" id="{sid}" aria-labelledby="h-{sid}">
+  <div class="wrap">
+    {head(s['r_k'], s['r_h'], s['r_lede']).replace('<h2 class="h2">', f'<h2 class="h2" id="h-{sid}">')}
+    <div class="x3d x3d--room" data-3d="room">
+      <script type="application/json" class="x3d-data">{_j(data)}</script>
+      {view(s, s['drag'])}
+      <div class="x3d-panel">
+        <p class="x3d-lab">{s['r_type']} <span class="small">· {s['per']}, {s['price_note']}</span></p>
+        <div class="seg2 seg2--4" role="group" aria-label="{s['r_type']}">{rooms}</div>
+        <p class="x3d-lab">{s['r_view']}</p>
+        <div class="seg2 seg2--3" role="group" aria-label="{s['r_view']}">{views}</div>
+        <dl class="x3d-hud">
+          <div><dt>{s['beds']}</dt><dd class="num big" data-hud-beds>…</dd></div>
+          <div><dt>{s['per']}</dt><dd class="num big" data-hud-price>…</dd></div>
+          <div><dt>{s['free']}</dt><dd class="num" data-hud-free>…</dd></div>
+          <div><dt>{s['each']}</dt><dd class="num" data-hud-each>…</dd></div>
+          <div class="wide"><dt>{s['who']}</dt><dd data-hud-who>…</dd></div>
+        </dl>
+        <figure class="x3d-real"><img src="{root}img/room-quad.webp" width="590" height="789" alt="{s['r_real']}" loading="lazy" decoding="async"><figcaption>{s['r_real']}</figcaption></figure>
+      </div>
+      <div class="x3d-fallback"><p>{s['fb']}</p><ul>{fb}</ul></div>
+    </div>
+    <p class="data-note">{s['r_note']}</p>
+  </div>
+</section>"""
+
+
+def route(lang, sid="coach-or-flight"):
+    s = S[lang]
+    places = [dict(id=p["id"], name=s[p["key"]], lon=p["lon"], lat=p["lat"], big=p.get("big", False), kind=p["kind"], anchor=p.get("anchor", "")) for p in PLACES]
+    stops = [dict(at=_frac([51.60, 24.10]), say=s["at_border"]), dict(at=_frac([46.68, 24.71]), say=s["at_riyadh"]), dict(at=_frac([40.42, 21.63]), say=s["at_meeqat"])]
+    data = dict(places=places, road=ROAD, road_km=1900, road_stops=stops,
+                time=dict(bus=26, air=dict(airport=2.5, flight=3, transfer=1.5)),
+                s={k: s[k] for k in ("bus_road", "air_airport", "air_flying", "air_transfer", "arrived", "days")})
+    b, a = PACKAGES["bronze"]["bus"]["nofood"][0], PACKAGES["bronze"]["air"]["nofood"][0]
+    return f"""<section class="x3s x3s--route" id="{sid}" aria-labelledby="h-{sid}">
+  <div class="wrap">
+    {head(s['x_k'], s['x_h'], s['x_lede']).replace('<h2 class="h2">', f'<h2 class="h2" id="h-{sid}">')}
+    <div class="x3d x3d--route" data-3d="route">
+      <script type="application/json" class="x3d-data">{_j(data)}</script>
+      {view(s, s['drag_time'])}
+      <div class="x3d-clock" aria-hidden="true"><b class="num" data-hud-clock>09:00</b><span data-hud-day>{s['days'][0]}</span></div>
+      <div class="x3d-panel x3d-panel--route">
+        <button type="button" class="btn btn--dark btn--sm x3d-play" data-act="play" aria-pressed="false"><span aria-hidden="true">▶</span> {s['play']}</button>
+        <div class="lane lane--bus" data-lane="bus"><div class="lane-h"><b>{s['coach']}</b><span>{s['from_']} <b class="num">AED {aed(b)}</b></span></div><div class="bar"><i></i></div><div class="lane-f"><span data-hud-busst>{s['bus_road']}</span><span class="num" data-hud-buskm>0 km</span></div><p class="small">{s['bus_total']} · {s['bus_ihram']}</p></div>
+        <div class="lane lane--air" data-lane="air"><div class="lane-h"><b>{s['flight']}</b><span>{s['from_']} <b class="num">AED {aed(a)}</b></span></div><div class="bar"><i></i></div><div class="lane-f"><span data-hud-airst>{s['air_airport']}</span></div><p class="small">{s['air_total']} · {s['air_ihram']}</p></div>
+      </div>
+      <div class="x3d-fallback"><p>{s['fb']}</p><ul><li><b>{s['coach']}</b> <span>{s['bus_total']} · AED {aed(b)}+ · {s['bus_ihram']}</span></li><li><b>{s['flight']}</b> <span>{s['air_total']} · AED {aed(a)}+ · {s['air_ihram']}</span></li></ul></div>
+    </div>
+    <p class="data-note">{s['x_note']}</p>
+  </div>
+</section>"""

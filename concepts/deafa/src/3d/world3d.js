@@ -1,0 +1,711 @@
+/* BUILDBOX concept for Deafa: three small 3D explorers.
+   drone : fly from the Haram to each tier's hotel and walk the real distance
+   room  : the same room with 2, 3 or 4 beds, seen from above, the door, or the bed
+   route : coach and flight leave together; watch who gets to Makkah first
+   Bundled to site/assets/world3d.js by src/3d/build.mjs. Loaded lazily by app.js. */
+import {
+  WebGLRenderer, Scene, PerspectiveCamera, Color, Vector3, Group, Mesh, InstancedMesh, Object3D,
+  BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, PlaneGeometry, TubeGeometry, ExtrudeGeometry,
+  IcosahedronGeometry, CapsuleGeometry, Shape, Path, CurvePath, LineCurve3, CatmullRomCurve3, QuadraticBezierCurve3,
+  MeshLambertMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, AmbientLight, PointLight,
+  PCFShadowMap, SRGBColorSpace, Fog, MathUtils, DoubleSide
+} from "three";
+
+const PAL = {
+  paper: 0xf4f1ea, sand: 0xe9dfcc, road: 0xd6c9b1, stone: 0xefe6d6, stone2: 0xe2d5bf, stone3: 0xf7f2ea,
+  hill: 0xc29a6e, hill2: 0xa98260, ink: 0x17191c, navy: 0x1f3a63, clay: 0x9c4320, clay2: 0xc8693f,
+  green: 0x1b7a4b, marble: 0xfbf8f2, sea: 0xbfd3d6, gold: 0xd8b26a
+};
+const mat = (c, o = {}) => new MeshLambertMaterial({ color: c, ...o });
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+
+/* ------------------------------------------------------------------ stage */
+function makeStage(el, opts) {
+  const host = el.querySelector(".x3d-canvas");
+  const labelsHost = el.querySelector(".x3d-labels");
+  const renderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: "low-power" });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  host.appendChild(renderer.domElement);
+  renderer.domElement.setAttribute("aria-hidden", "true");
+  const scene = new Scene();
+  scene.background = new Color(opts.bg ?? PAL.paper);
+  const camera = new PerspectiveCamera(opts.fov ?? 40, 1, .1, 4000);
+  const S = {
+    el, renderer, scene, camera, tweens: [], labels: [], updaters: [], visible: false, raf: 0, last: 0,
+    target: new Vector3(), dirty: true, drag: null,
+    // orbit around target: azimuth, polar (from straight down), distance
+    orb: { az: 0, pol: 1, dist: 100, minPol: .15, maxPol: 1.35 },
+    useOrbit: true,
+    request() { S.dirty = true; if (!S.raf && !S.inFrame && S.visible) S.raf = requestAnimationFrame(S.frame); },
+    tween(dur, fn, done) { const t = { t: 0, dur: Math.max(.001, dur), fn, done }; S.tweens.push(t); S.request(); return t; },
+    stopTweens() { S.tweens.length = 0; },
+    label(text, pos, cls = "") {
+      const d = document.createElement("span");
+      d.className = "x3d-label " + cls; d.textContent = text;
+      labelsHost.appendChild(d);
+      const L = { el: d, pos: pos.clone(), show: true };
+      S.labels.push(L); return L;
+    },
+    frame(now) {
+      S.raf = 0; S.inFrame = true; S.dirty = false;
+      const dt = Math.min(.05, (now - (S.last || now)) / 1000); S.last = now;
+      let busy = false;
+      for (let i = S.tweens.length - 1; i >= 0; i--) {
+        const t = S.tweens[i];
+        t.t += opts.reduce() ? t.dur : dt;
+        const k = clamp(t.t / t.dur);
+        t.fn(k);
+        if (k >= 1) { S.tweens.splice(i, 1); t.done && t.done(); }
+      }
+      S.updaters.forEach(u => { if (u(dt)) busy = true; });
+      if (S.useOrbit) S.applyOrbit();
+      renderer.render(scene, camera);
+      const w = host.clientWidth, h = host.clientHeight;
+      const v = new Vector3();
+      S.labels.forEach(L => {
+        v.copy(L.pos).project(camera);
+        const vis = L.show && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+        L.el.style.opacity = vis ? "" : "0";
+        L.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`;
+      });
+      S.inFrame = false;
+      if ((S.tweens.length || busy || S.drag || S.dirty) && S.visible) S.raf = requestAnimationFrame(S.frame);
+    },
+    applyOrbit() {
+      const o = S.orb;
+      camera.position.set(
+        S.target.x + o.dist * Math.sin(o.pol) * Math.sin(o.az),
+        S.target.y + o.dist * Math.cos(o.pol),
+        S.target.z + o.dist * Math.sin(o.pol) * Math.cos(o.az));
+      camera.lookAt(S.target);
+    },
+    // move the drone: target, azimuth, polar, distance
+    fly(to, dur = 1.8, done) {
+      const o = S.orb, from = { x: S.target.x, y: S.target.y, z: S.target.z, az: o.az, pol: o.pol, dist: o.dist };
+      let daz = (to.az ?? o.az) - o.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz));
+      return S.tween(dur, k => {
+        const e = ease(k);
+        S.target.set(MathUtils.lerp(from.x, to.x ?? from.x, e), MathUtils.lerp(from.y, to.y ?? from.y, e), MathUtils.lerp(from.z, to.z ?? from.z, e));
+        o.az = from.az + daz * e;
+        o.pol = MathUtils.lerp(from.pol, to.pol ?? from.pol, e);
+        // a drone climbs a little mid-flight, then settles
+        o.dist = MathUtils.lerp(from.dist, to.dist ?? from.dist, e) * (1 + Math.sin(Math.PI * e) * (to.lift ?? .18));
+      }, done);
+    },
+    resize() {
+      const w = host.clientWidth || 1, h = host.clientHeight || 1;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      S.onResize && S.onResize(w, h);
+      S.request();
+    }
+  };
+  // drag: sideways turns the view (scroll stays free on touch); up/down tilts with a mouse
+  const c = renderer.domElement;
+  c.style.touchAction = "pan-y";
+  c.addEventListener("pointerdown", e => { S.drag = { x: e.clientX, y: e.clientY, type: e.pointerType }; el.classList.add("dragging"); S.request(); S.onDragStart && S.onDragStart(); });
+  addEventListener("pointermove", e => {
+    if (!S.drag) return;
+    const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y;
+    S.drag.x = e.clientX; S.drag.y = e.clientY;
+    if (S.onDrag) { S.onDrag(dx, dy, S.drag.type); }
+    else {
+      S.orb.az -= dx * .006;
+      if (S.drag.type === "mouse") S.orb.pol = clamp(S.orb.pol - dy * .004, S.orb.minPol, S.orb.maxPol);
+    }
+    S.request();
+  });
+  const up = () => { if (S.drag) { S.drag = null; el.classList.remove("dragging"); S.request(); } };
+  addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  new ResizeObserver(() => S.resize()).observe(host);
+  new IntersectionObserver(es => { S.visible = es[0].isIntersecting; if (S.visible) { S.last = 0; S.request(); } }).observe(el);
+  return S;
+}
+
+function lights(scene, { sun = [60, 120, 40], size = 160, intensity = 2.2, hemi = 1.2 } = {}) {
+  const h = new HemisphereLight(0xfff6e8, 0xcdb79a, hemi);
+  scene.add(h);
+  const d = new DirectionalLight(0xfff1dc, intensity);
+  d.position.set(...sun);
+  d.castShadow = true;
+  d.shadow.mapSize.set(1024, 1024);
+  const cam = d.shadow.camera;
+  cam.left = cam.bottom = -size; cam.right = cam.top = size; cam.near = 1; cam.far = 800;
+  d.shadow.bias = -.0005; d.shadow.normalBias = .4;
+  scene.add(d); scene.add(d.target);
+  return { h, d };
+}
+
+const pressed = (btns, on) => btns.forEach(b => b.setAttribute("aria-pressed", String(b === on)));
+const nf = new Intl.NumberFormat("en-AE");
+
+/* ================================================================== DRONE */
+function drone(el, opts) {
+  const D = JSON.parse(el.querySelector(".x3d-data").textContent);
+  const S = makeStage(el, { ...opts, fov: 38, bg: 0xf1ebe0 });
+  const { scene } = S;
+  scene.fog = new Fog(0xf1ebe0, 260, 520);
+  const L = lights(scene, { sun: [-70, 160, 60], size: 120, hemi: 1.6, intensity: 1.8 });
+
+  // ground + roads (1 unit = 10 m)
+  const ground = new Mesh(new PlaneGeometry(900, 900), mat(PAL.sand));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+  const R = 2.6, LIM = 150;
+  const lines = [-18, 18]; for (let v = 30; v <= LIM; v += 12) lines.push(v, -v);
+  const roadM = mat(PAL.road);
+  lines.forEach(v => {
+    const a = new Mesh(new PlaneGeometry(R, LIM * 2 + R), roadM); a.rotation.x = -Math.PI / 2; a.position.set(v, .02, 0); a.receiveShadow = true; scene.add(a);
+    const b = new Mesh(new PlaneGeometry(LIM * 2 + R, R), roadM); b.rotation.x = -Math.PI / 2; b.position.set(0, .021, v); b.receiveShadow = true; scene.add(b);
+  });
+
+  const plaza = new Mesh(new PlaneGeometry(62, 62), mat(0xf6f1e7)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; scene.add(plaza);
+  // Masjid al-Haram: a pale courtyard building with minarets, kept simple and respectful
+  const haram = new Group(); scene.add(haram);
+  const outer = new Shape(); const s = 16;
+  outer.moveTo(-s, -s); outer.lineTo(s, -s); outer.lineTo(s, s); outer.lineTo(-s, s); outer.closePath();
+  const hole = new Path(); hole.absarc(0, 0, 8.5, 0, Math.PI * 2, true); outer.holes.push(hole);
+  const body = new Mesh(new ExtrudeGeometry(outer, { depth: 3.2, bevelEnabled: false, curveSegments: 40 }), mat(PAL.stone3));
+  body.rotation.x = -Math.PI / 2; body.castShadow = body.receiveShadow = true; haram.add(body);
+  const court = new Mesh(new CylinderGeometry(8.5, 8.5, .12, 48), mat(PAL.marble)); court.position.y = .06; court.receiveShadow = true; haram.add(court);
+  const kaaba = new Mesh(new BoxGeometry(1.2, 1.4, 1.1), mat(0x1c1c1e)); kaaba.position.y = .7; kaaba.castShadow = true; haram.add(kaaba);
+  const band = new Mesh(new BoxGeometry(1.22, .12, 1.12), mat(PAL.gold)); band.position.y = 1.05; haram.add(band);
+  const minM = mat(PAL.stone3);
+  [[-s, -s], [s, -s], [s, s], [-s, s], [0, -s], [-s, 0], [s, 0], [-6, s], [6, s]].forEach(([x, z]) => {
+    const m = new Mesh(new CylinderGeometry(.45, .6, 12, 8), minM); m.position.set(x, 6, z); m.castShadow = true; haram.add(m);
+    const t = new Mesh(new ConeGeometry(.5, 1.6, 8), mat(PAL.gold)); t.position.set(x, 12.8, z); haram.add(t);
+  });
+  // the clock tower complex just south (the tallest thing in the city, so it orients you)
+  const abraj = new Group(); abraj.position.set(0, 0, 25); scene.add(abraj);
+  const podium = new Mesh(new BoxGeometry(15, 4, 9), mat(PAL.stone2)); podium.position.y = 2; abraj.add(podium);
+  [[-5.5, 24], [5.5, 26], [-5.5, -2], [5.5, -2]].forEach(([x, h], i) => {
+    if (i > 1) return;
+    const tw = new Mesh(new BoxGeometry(3, h, 3), mat(PAL.stone2)); tw.position.set(x, 4 + h / 2, 0); abraj.add(tw);
+  });
+  const main = new Mesh(new BoxGeometry(4, 44, 4), mat(PAL.stone2)); main.position.y = 4 + 22; abraj.add(main);
+  const clock = new Mesh(new BoxGeometry(4.6, 4.6, 4.6), mat(PAL.stone3)); clock.position.y = 4 + 44 + 2.3; abraj.add(clock);
+  [[0, 2.31], [0, -2.31]].forEach(([x, z]) => { const f = new Mesh(new CylinderGeometry(1.7, 1.7, .05, 24), mat(0xf6f1e3)); f.rotation.x = Math.PI / 2; f.position.set(x, 50.3, z); abraj.add(f); });
+  const crown = new Mesh(new ConeGeometry(2.2, 7, 4), mat(PAL.green)); crown.rotation.y = Math.PI / 4; crown.position.y = 57.5; abraj.add(crown);
+  const spire = new Mesh(new CylinderGeometry(.12, .2, 6, 6), mat(PAL.gold)); spire.position.y = 64; abraj.add(spire);
+  abraj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+  // hotels and routes
+  const DIRS = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] };
+  const hotels = D.hotels.map(h => {
+    // each route follows the roads from a Haram gate; the last leg is trimmed so the length is Deafa's figure
+    let [x, z] = h.gate; const pts = [new Vector3(x, .35, z)];
+    let used = 0; const total = h.dist / 10;
+    h.legs.forEach(([d, len], i) => {
+      const L2 = i === h.legs.length - 1 ? total - used : len;
+      x += DIRS[d][0] * L2; z += DIRS[d][1] * L2; used += L2;
+      pts.push(new Vector3(x, .35, z));
+    });
+    const end = pts[pts.length - 1];
+    const off = DIRS[h.side];
+    const pos = new Vector3(end.x + off[0] * 4.4, 0, end.z + off[1] * 4.4);
+    return { ...h, pts, end, pos };
+  });
+  const near = (x, z, pad) => hotels.some(h => Math.abs(h.pos.x - x) < pad && Math.abs(h.pos.z - z) < pad);
+
+  // the city: instanced blocks between the roads, taller near the Haram
+  const blocks = [];
+  const rnd = (() => { let a = 7; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+  const cells = [-LIM, ...lines.slice().sort((a, b) => a - b).filter(v => v > -LIM && v < LIM), LIM];
+  for (let i = 0; i < cells.length - 1; i++) for (let j = 0; j < cells.length - 1; j++) {
+    const x0 = cells[i] + R / 2 + .6, x1 = cells[i + 1] - R / 2 - .6, z0 = cells[j] + R / 2 + .6, z1 = cells[j + 1] - R / 2 - .6;
+    if (x1 - x0 < 2 || z1 - z0 < 2) continue;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    if (Math.abs(cx) < 31 && Math.abs(cz) < 31 && !(cz > 18 && Math.abs(cx) < 18)) continue; // open plazas around the Haram
+    if (Math.abs(cx) < 18 && cz > 18 && cz < 31) continue;
+    const r = Math.hypot(cx, cz);
+    const n = 2;
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) {
+      const w = (x1 - x0) / n, d = (z1 - z0) / n;
+      const bx = x0 + w * (a + .5), bz = z0 + d * (b + .5);
+      if (near(bx, bz, 5.5)) continue;
+      if (rnd() < .08) continue;
+      const tall = Math.max(1.2, (r < 60 ? 6.5 : r < 100 ? 4 : 2.4) * (.5 + rnd() * .9));
+      blocks.push([bx, bz, w - .8 - rnd() * 1.2, d - .8 - rnd() * 1.2, tall]);
+    }
+  }
+  const inst = new InstancedMesh(new BoxGeometry(1, 1, 1), mat(0xffffff), blocks.length);
+  const o3 = new Object3D(); const cols = [0xf3ece0, 0xeee3d1, 0xe6d8c2, 0xf7f3ec, 0xe9dccb, 0xdcccb3];
+  blocks.forEach(([x, z, w, d, h], i) => {
+    o3.position.set(x, h / 2, z); o3.scale.set(w, h, d); o3.updateMatrix();
+    inst.setMatrixAt(i, o3.matrix); inst.setColorAt(i, new Color(cols[i % cols.length]));
+  });
+  inst.castShadow = inst.receiveShadow = true; scene.add(inst);
+
+  // the mountains that ring Makkah
+  const hillGeo = new IcosahedronGeometry(1, 0);
+  for (let i = 0; i < 46; i++) {
+    const a = rnd() * Math.PI * 2, r = 175 + rnd() * 140;
+    const m = new Mesh(hillGeo, mat(rnd() < .5 ? PAL.hill : PAL.hill2, { flatShading: true }));
+    const sc = 18 + rnd() * 30;
+    m.scale.set(sc * (1 + rnd()), sc * (.5 + rnd() * .5), sc * (1 + rnd()));
+    m.position.set(Math.cos(a) * r, -sc * .2, Math.sin(a) * r); m.rotation.y = rnd() * 3;
+    m.receiveShadow = true; scene.add(m);
+  }
+
+  // hotel buildings + route tubes + walker
+  const tierCol = { bronze: PAL.clay, silver: PAL.navy };
+  hotels.forEach(h => {
+    const g = new Group(); g.position.copy(h.pos); scene.add(g);
+    const hh = h.stars === 3 ? 13 : 10;
+    const b = new Mesh(new BoxGeometry(6.4, hh, 6.4), mat(0xfaf6ef)); b.position.y = hh / 2; b.castShadow = b.receiveShadow = true; g.add(b);
+    const cap = new Mesh(new BoxGeometry(6.6, .7, 6.6), mat(tierCol[h.tier])); cap.position.y = hh + .35; g.add(cap);
+    for (let f = 1; f < hh - 1; f += 1.6) { const st = new Mesh(new BoxGeometry(6.5, .18, 6.5), mat(0xd9ccb7)); st.position.y = f; g.add(st); }
+    h.group = g; h.height = hh;
+    const path = new CurvePath();
+    for (let i = 0; i < h.pts.length - 1; i++) path.add(new LineCurve3(h.pts[i], h.pts[i + 1]));
+    const segs = Math.max(60, Math.round(h.dist / 4));
+    const tube = new Mesh(new TubeGeometry(path, segs, .9, 6, false), new MeshBasicMaterial({ color: tierCol[h.tier] }));
+    tube.geometry.setDrawRange(0, 0);
+    h.tube = tube; h.path = path; h.segs = segs; scene.add(tube);
+    h.lab = S.label(`${h.name} · ${h.dist} m`, h.pos.clone().setY(hh + 4), "x3d-label--" + h.tier);
+    h.lab.show = false;
+  });
+  S.label(D.s.haram, new Vector3(0, 15, -6), "x3d-label--place");
+  S.label(D.s.tower, new Vector3(0, 70, 25), "x3d-label--place x3d-label--sm");
+
+  const walker = new Group();
+  const wb = new Mesh(new CapsuleGeometry(.55, 1.1, 4, 8), mat(0xffffff)); wb.position.y = 1.2; walker.add(wb);
+  const wh = new Mesh(new SphereGeometry(.42, 12, 10), mat(0xb98a64)); wh.position.y = 2.45; walker.add(wh);
+  const ring = new Mesh(new CylinderGeometry(1.4, 1.4, .08, 24), new MeshBasicMaterial({ color: PAL.clay, transparent: true, opacity: .35 })); ring.position.y = .1; walker.add(ring);
+  walker.traverse(o => o.castShadow = true); walker.visible = false; scene.add(walker);
+
+  // UI
+  const ui = {
+    tiers: [...el.querySelectorAll("[data-tier]")],
+    hotelsBox: el.querySelector("[data-hotels]"),
+    dist: el.querySelector("[data-hud-dist]"), walk: el.querySelector("[data-hud-walk]"), slow: el.querySelector("[data-hud-slow]"),
+    name: el.querySelector("[data-hud-name]"), meter: el.querySelector("[data-hud-meter]"),
+    compare: el.querySelector("[data-act=compare]"), replay: el.querySelector("[data-act=replay]")
+  };
+  let current = null, walkT = null;
+  const minutes = (m, speed) => Math.round(m / speed);
+  const showHud = h => {
+    ui.name.textContent = h.name;
+    ui.dist.textContent = nf.format(h.dist) + " m";
+    ui.walk.textContent = "≈ " + minutes(h.dist, 75) + " " + D.s.min;
+    ui.slow.textContent = "≈ " + minutes(h.dist, 45) + " " + D.s.min;
+  };
+  const walk = h => {
+    walker.visible = true;
+    const curve = h.path;
+    const total = h.tube.geometry.index.count;
+    const dur = opts.reduce() ? .01 : 2.6 + h.dist / 260;
+    // walk from the hotel door to the Haram, as a pilgrim would five times a day
+    walkT = S.tween(dur, k => {
+      const u = 1 - k;
+      const p = curve.getPointAt(Math.max(0, u));
+      walker.position.set(p.x, 0, p.z);
+      const drawn = Math.floor(k * h.segs) * 6 * 6;
+      h.tube.geometry.setDrawRange(total - Math.min(total, drawn), Math.min(total, drawn));
+      ui.meter.style.setProperty("--k", k.toFixed(3));
+      ui.meter.querySelector("b").textContent = nf.format(Math.round(k * h.dist)) + " m";
+    }, () => { walker.visible = true; });
+  };
+  const select = (h, { fly = true } = {}) => {
+    current = h;
+    S.stopTweens();
+    hotels.forEach(x => { x.tube.visible = x === h; x.lab.show = x === h; x.tube.geometry.setDrawRange(0, 0); });
+    el.classList.remove("comparing");
+    [...ui.hotelsBox.querySelectorAll("button")].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === h.id)));
+    showHud(h);
+    const mid = h.pos.clone().multiplyScalar(.5);
+    const az = Math.atan2(h.pos.x, h.pos.z) + .55;
+    const dist = 70 + h.dist / 10 * .9;
+    walker.visible = false;
+    if (fly) S.fly({ x: mid.x, y: 0, z: mid.z, az, pol: .72, dist }, 2.1, () => walk(h));
+    else walk(h);
+  };
+  const renderHotelChips = tier => {
+    ui.hotelsBox.innerHTML = "";
+    hotels.filter(h => h.tier === tier).forEach(h => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.h = h.id; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = `<span>${h.name}</span><small>${h.dist} m · ${"★".repeat(h.stars)}</small>`;
+      b.addEventListener("click", () => select(h));
+      ui.hotelsBox.appendChild(b);
+    });
+  };
+  ui.tiers.forEach(b => b.addEventListener("click", () => {
+    pressed(ui.tiers, b);
+    renderHotelChips(b.dataset.tier);
+    select(hotels.find(h => h.tier === b.dataset.tier));
+  }));
+  ui.replay?.addEventListener("click", () => current && select(current, { fly: false }));
+  ui.compare?.addEventListener("click", () => {
+    S.stopTweens(); walker.visible = false; current = null;
+    el.classList.add("comparing");
+    pressed(ui.tiers, null);
+    [...ui.hotelsBox.querySelectorAll("button")].forEach(b => b.setAttribute("aria-pressed", "false"));
+    hotels.forEach(h => { h.tube.visible = true; h.lab.show = true; h.tube.geometry.setDrawRange(0, 0); });
+    S.fly({ x: 0, y: 0, z: 4, az: .2, pol: .32, dist: 190, lift: .05 }, 2, () => {
+      S.tween(opts.reduce() ? .01 : 2.4, k => hotels.forEach(h => {
+        const total = h.tube.geometry.index.count;
+        // all routes grow at the same walking speed, so the shorter one finishes first
+        const kk = clamp(k * 900 / h.dist);
+        const drawn = Math.floor(kk * h.segs) * 36;
+        h.tube.geometry.setDrawRange(total - Math.min(total, drawn), Math.min(total, drawn));
+      }));
+    });
+    ui.name.textContent = D.s.compare_name;
+    ui.dist.textContent = hotels.map(h => h.dist).sort((a, b) => a - b).join(" / ") + " m";
+    ui.walk.textContent = "≈ " + minutes(500, 75) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 75) + " " + D.s.min;
+    ui.slow.textContent = "≈ " + minutes(500, 45) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 45) + " " + D.s.min;
+  });
+
+  S.onResize = (w) => { S.orb.dist *= 1; S.camera.fov = w < 640 ? 50 : 38; S.camera.updateProjectionMatrix(); };
+  // start: hovering above the Haram, then fly to the recommended tier
+  S.orb = { ...S.orb, az: .6, pol: .55, dist: 230, minPol: .2, maxPol: 1.25 };
+  S.target.set(0, 0, 0);
+  S.resize();
+  let started = false;
+  new IntersectionObserver(es => {
+    if (started || !es[0].isIntersecting) return; started = true;
+    const def = ui.tiers.find(b => b.dataset.tier === D.start) || ui.tiers[0];
+    def.click();
+  }, { threshold: .45 }).observe(el);
+  // idle drift so the city feels alive while you read
+  S.updaters.push(dt => { if (!S.drag && !S.tweens.length && !opts.reduce()) { S.orb.az += dt * .03; return true; } return false; });
+}
+
+/* =================================================================== ROOM */
+function room(el, opts) {
+  const D = JSON.parse(el.querySelector(".x3d-data").textContent);
+  const S = makeStage(el, { ...opts, fov: 50, bg: 0xece5d8 });
+  const { scene, camera } = S;
+  const W = 4, Dp = 5, H = 2.8; // illustrative room, 4 m x 5 m
+  scene.add(new AmbientLight(0xfff3e2, 1.3));
+  const L = lights(scene, { sun: [-3, 6, -9], size: 6, intensity: 1.6, hemi: .6 });
+  const lamp = new PointLight(0xffd9a6, 6, 9, 1.6); lamp.position.set(0, 2.5, .5); scene.add(lamp);
+
+  const floor = new Mesh(new BoxGeometry(W, .1, Dp), mat(0xd9c6a8)); floor.position.y = -.05; floor.receiveShadow = true; scene.add(floor);
+  // floor tiles
+  for (let x = -W / 2 + .5; x < W / 2; x += 1) { const l = new Mesh(new BoxGeometry(.012, .002, Dp), mat(0xc8b291)); l.position.set(x, .001, 0); scene.add(l); }
+  for (let z = -Dp / 2 + .5; z < Dp / 2; z += 1) { const l = new Mesh(new BoxGeometry(W, .002, .012), mat(0xc8b291)); l.position.set(0, .001, z); scene.add(l); }
+  const wallM = mat(0xf6f1e8, { side: DoubleSide });
+  const walls = [
+    { m: new Mesh(new BoxGeometry(W, H, .1), wallM), p: [0, H / 2, -Dp / 2 - .05], n: new Vector3(0, 0, 1) },
+    { m: new Mesh(new BoxGeometry(W, H, .1), wallM), p: [0, H / 2, Dp / 2 + .05], n: new Vector3(0, 0, -1) },
+    { m: new Mesh(new BoxGeometry(.1, H, Dp), wallM), p: [-W / 2 - .05, H / 2, 0], n: new Vector3(1, 0, 0) },
+    { m: new Mesh(new BoxGeometry(.1, H, Dp), wallM), p: [W / 2 + .05, H / 2, 0], n: new Vector3(-1, 0, 0) }
+  ];
+  walls.forEach(w => { w.m.position.set(...w.p); w.m.receiveShadow = true; w.items = []; scene.add(w.m); });
+  // window with a city glimpse, in the back wall
+  const win = new Mesh(new PlaneGeometry(1.6, 1.2), new MeshBasicMaterial({ color: 0xdcebf2 })); win.position.set(0, 1.7, -Dp / 2 + .045); scene.add(win);
+  const tw = new Mesh(new BoxGeometry(.12, .8, .01), new MeshBasicMaterial({ color: 0xb9c3c6 })); tw.position.set(.35, 1.5, -Dp / 2 + .05); scene.add(tw);
+  const twc = new Mesh(new BoxGeometry(.2, .2, .01), new MeshBasicMaterial({ color: 0xa8b4b7 })); twc.position.set(.35, 1.98, -Dp / 2 + .05); scene.add(twc);
+  const frame = new Mesh(new BoxGeometry(1.72, 1.32, .06), mat(0x8b7a66)); frame.position.set(0, 1.7, -Dp / 2 - .01); scene.add(frame);
+  [-1, 1].forEach(sd => { const cu = new Mesh(new BoxGeometry(.45, 1.7, .08), mat(0xb5845e)); cu.position.set(sd * 1.05, 1.55, -Dp / 2 + .1); cu.castShadow = true; scene.add(cu); });
+  // door + bathroom door + wardrobe + desk with kettle
+  const door = new Mesh(new BoxGeometry(.95, 2.1, .06), mat(0x8a6a4c)); door.position.set(1.3, 1.05, Dp / 2 - .01); scene.add(door);
+  const bath = new Mesh(new BoxGeometry(.06, 2.1, .85), mat(0xa58466)); bath.position.set(W / 2 - .01, 1.05, 1.1); scene.add(bath);
+  const ward = new Mesh(new BoxGeometry(.6, 2.2, 1.2), mat(0xc9a983)); ward.position.set(W / 2 - .32, 1.1, -.4); ward.castShadow = ward.receiveShadow = true; scene.add(ward);
+  const desk = new Mesh(new BoxGeometry(1, .06, .5), mat(0x8a6a4c)); desk.position.set(-.6, .75, Dp / 2 - .3); desk.castShadow = true; scene.add(desk);
+  const tv = new Mesh(new BoxGeometry(.9, .52, .04), mat(0x1c1c1e)); tv.position.set(-.6, 1.5, Dp / 2 - .03); scene.add(tv);
+  const ac = new Mesh(new BoxGeometry(.9, .28, .22), mat(0xffffff)); ac.position.set(-1.1, 2.45, -Dp / 2 + .12); scene.add(ac);
+  const prayer = new Mesh(new BoxGeometry(.65, .01, 1.15), mat(PAL.green)); prayer.position.set(.95, .006, 1.25); prayer.receiveShadow = true; scene.add(prayer);
+  walls[1].items.push(door, desk, tv); walls[3].items.push(bath);
+  const qibla = S.label(D.s.qibla, new Vector3(.95, .1, .6), "x3d-label--sm");
+
+  // beds
+  const bedGeo = { base: new BoxGeometry(.95, .3, 2), mat: new BoxGeometry(.9, .2, 1.94), head: new BoxGeometry(.97, .9, .08), pil: new BoxGeometry(.6, .12, .35), blank: new BoxGeometry(.92, .06, 1.2) };
+  const makeBed = i => {
+    const g = new Group();
+    const b = new Mesh(bedGeo.base, mat(0x6d5541)); b.position.y = .15; g.add(b);
+    const m = new Mesh(bedGeo.mat, mat(0xfbfaf6)); m.position.y = .4; g.add(m);
+    const h = new Mesh(bedGeo.head, mat(PAL.navy)); h.position.set(0, .45, -1); g.add(h);
+    const p = new Mesh(bedGeo.pil, mat(0xffffff)); p.position.set(0, .56, -.72); g.add(p);
+    const bl = new Mesh(bedGeo.blank, mat([0xd9b28c, 0xc8693f, 0xb9a48a, 0xe2cfb0][i % 4])); bl.position.set(0, .53, .35); g.add(bl);
+    const bag = new Mesh(new BoxGeometry(.42, .62, .24), mat([0x2f4f7a, 0x8a3b24, 0x3d6b4f, 0x5b5560][i % 4])); bag.position.set(.62, .31, .7); bag.castShadow = true; g.add(bag);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.userData.bag = bag;
+    scene.add(g); return g;
+  };
+  const beds = [0, 1, 2, 3].map(makeBed);
+  const zB = -Dp / 2 + 1.06;
+  const LAYOUT = {
+    double: [[-.8, zB, 0], [.8, zB, 0]],
+    triple: [[-1.42, zB, 0], [0, zB, 0], [1.2, zB, 0]],
+    quad: [[-1.42, zB, 0], [0, zB, 0], [1.2, zB, 0], [-1.0, 1.2, Math.PI / 2]],
+  };
+  LAYOUT.sharing = LAYOUT.quad;
+  const place = (b, [x, z, r]) => { b.position.set(x, b.position.y, z); b.rotation.y = r; };
+  beds.forEach((b, i) => { const l = LAYOUT.double[i]; if (l) place(b, l); else { place(b, LAYOUT.quad[i]); b.position.y = 3.2; b.visible = false; } });
+  // shadow-only ceiling light disc
+
+  const ui = {
+    rooms: [...el.querySelectorAll("[data-room-pick]")], views: [...el.querySelectorAll("[data-view]")],
+    free: el.querySelector("[data-hud-free]"), each: el.querySelector("[data-hud-each]"), who: el.querySelector("[data-hud-who]"),
+    price: el.querySelector("[data-hud-price]"), beds: el.querySelector("[data-hud-beds]")
+  };
+  const AREA = W * Dp, FURN = .6 * 1.2 + 1 * .5 + .65 * .2;
+  let cur = "double", view = "above";
+  const VIEWS = {
+    above: { orbit: true, target: [0, .6, 0], az: .7, pol: .78, dist: 8.2 },
+    door: { pos: [1.25, 1.6, 2.3], look: [-.6, 1.0, -1.6] },
+    bed: { pos: null, look: null }
+  };
+  let yaw = 0, pitch = 0, base = { pos: new Vector3(), look: new Vector3() };
+  const setFP = (pos, look, dur = 1.4) => {
+    S.useOrbit = false;
+    const fromP = camera.position.clone(), fromL = base.look.lengthSq() ? base.look.clone() : S.target.clone();
+    yaw = pitch = 0;
+    S.tween(dur, k => {
+      const e = ease(k);
+      camera.position.lerpVectors(fromP, pos, e);
+      base.look.lerpVectors(fromL, look, e);
+      base.pos.copy(camera.position);
+      camera.lookAt(base.look);
+    });
+  };
+  const bedView = () => {
+    // sitting up on the first bed by the window, looking across at the others
+    const b = beds[0];
+    return [new Vector3(b.position.x - .05, 1.05, b.position.z - .55), new Vector3(1.4, .5, .9)];
+  };
+  const applyView = (v, dur) => {
+    view = v; pressed(ui.views, ui.views.find(b => b.dataset.view === v));
+    el.dataset.v = v;
+    if (v === "above") {
+      const V = VIEWS.above;
+      if (!S.useOrbit) {
+        // drift back up from first person
+        const from = camera.position.clone();
+        S.useOrbit = true;
+        S.target.set(...V.target);
+        S.orb.az = V.az; S.orb.pol = V.pol; S.orb.dist = V.dist;
+        const to = new Vector3(); S.applyOrbit(); to.copy(camera.position);
+        S.useOrbit = false;
+        S.tween(dur ?? 1.3, k => { camera.position.lerpVectors(from, to, ease(k)); camera.lookAt(S.target); }, () => { S.useOrbit = true; });
+      } else S.fly({ x: V.target[0], y: V.target[1], z: V.target[2], az: V.az, pol: V.pol, dist: V.dist, lift: .05 }, dur ?? 1.2);
+    } else if (v === "door") setFP(new Vector3(...VIEWS.door.pos), new Vector3(...VIEWS.door.look), dur);
+    else { const [p, l] = bedView(); setFP(p, l, dur); }
+  };
+  S.onDrag = (dx, dy, type) => {
+    if (S.useOrbit) { S.orb.az -= dx * .006; if (type === "mouse") S.orb.pol = clamp(S.orb.pol - dy * .004, .25, 1.35); return; }
+    // look around in first person
+    yaw = clamp(yaw - dx * .004, -1.2, 1.2); if (type === "mouse") pitch = clamp(pitch - dy * .003, -.5, .5);
+    const dir = base.look.clone().sub(base.pos);
+    dir.applyAxisAngle(new Vector3(0, 1, 0), yaw); dir.y += pitch * dir.length();
+    camera.lookAt(base.pos.clone().add(dir));
+  };
+  // hide the walls between the camera and the room so you can see in
+  S.updaters.push(() => {
+    const c = camera.position;
+    const inside = Math.abs(c.x) < W / 2 && Math.abs(c.z) < Dp / 2 && c.y < H;
+    // a wall is hidden when the camera is outside it, looking in
+    walls.forEach(w => { w.m.visible = inside || c.clone().sub(w.m.position).dot(w.n) >= 0; w.items.forEach(o => o.visible = w.m.visible); });
+    return false;
+  });
+
+  const setRoom = (r, { fromForm = false } = {}) => {
+    cur = r;
+    pressed(ui.rooms, ui.rooms.find(b => b.dataset.roomPick === r));
+    const lay = LAYOUT[r]; const n = lay.length;
+    beds.forEach((b, i) => {
+      const target = lay[i];
+      if (target) {
+        const from = { x: b.position.x, y: b.visible ? b.position.y : 3.2, z: b.position.z, r: b.rotation.y };
+        b.visible = true;
+        S.tween(opts.reduce() ? .01 : .9 + i * .08, k => {
+          const e = ease(k);
+          b.position.set(MathUtils.lerp(from.x, target[0], e), MathUtils.lerp(from.y, 0, Math.min(1, k * 1.15)) , MathUtils.lerp(from.z, target[1], e));
+          b.rotation.y = MathUtils.lerp(from.r, target[2], e);
+        });
+      } else if (b.visible) {
+        const y0 = b.position.y;
+        S.tween(opts.reduce() ? .01 : .6, k => { b.position.y = MathUtils.lerp(y0, 3.2, ease(k)); }, () => { b.visible = false; });
+      }
+    });
+    const free = AREA - n * 1.9 - FURN;
+    ui.free.textContent = free.toFixed(1) + " m²";
+    ui.each.textContent = (free / n).toFixed(1) + " m²";
+    ui.beds.textContent = n;
+    ui.who.textContent = D.s["who_" + r];
+    ui.price.textContent = "AED " + nf.format(D.prices[r]);
+    el.dataset.room = r;
+    if (view === "bed") setTimeout(() => applyView("bed", 1), opts.reduce() ? 0 : 950);
+    if (!fromForm) {
+      // keep the booking form in step when the viewer sits on a package page
+      const radio = document.querySelector(`form[data-prices] input[name=room][value=${r}]`);
+      if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
+    }
+  };
+  ui.rooms.forEach(b => b.addEventListener("click", () => setRoom(b.dataset.roomPick)));
+  ui.views.forEach(b => b.addEventListener("click", () => applyView(b.dataset.view)));
+  document.addEventListener("deafa:room", e => { if (e.detail.room !== cur) setRoom(e.detail.room, { fromForm: true }); });
+
+  S.target.set(0, .6, 0);
+  S.orb = { ...S.orb, az: 1.6, pol: .5, dist: 12 };
+  S.resize();
+  setRoom(D.start || "double", { fromForm: true });
+  let started = false;
+  new IntersectionObserver(es => {
+    if (started || !es[0].isIntersecting) return; started = true;
+    applyView("above", 1.8);
+  }, { threshold: .4 }).observe(el);
+}
+
+/* ================================================================== ROUTE */
+function route(el, opts) {
+  const D = JSON.parse(el.querySelector(".x3d-data").textContent);
+  const S = makeStage(el, { ...opts, fov: 34, bg: 0xdfe8e6 });
+  const { scene } = S;
+  const K = 6; // units per degree
+  const P = (lon, lat, y = 0) => new Vector3((lon - 47) * K, y, -(lat - 23) * K);
+  const hemi = new HemisphereLight(0xfff6e8, 0xb9a283, 1.2); scene.add(hemi);
+  const sun = new DirectionalLight(0xfff1dc, 2.1); sun.position.set(-40, 90, 60); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 400 }); sun.shadow.normalBias = .3;
+  scene.add(sun);
+  // sea
+  const sea = new Mesh(new PlaneGeometry(900, 900), mat(PAL.sea)); sea.rotation.x = -Math.PI / 2; sea.position.y = -.4; sea.receiveShadow = true; scene.add(sea);
+  // Arabian Peninsula, stylised outline (lon, lat)
+  const OUT = [[34.9, 29.5], [35.6, 27.9], [36.6, 26], [37.6, 24.6], [38.4, 23.6], [39.1, 22.3], [39.15, 21.4], [40.0, 20.0], [41.2, 18.2], [42.5, 16.5], [42.9, 14.8], [43.4, 12.7], [45.0, 12.8], [48.5, 14.0], [52.2, 15.6], [55.0, 17.2], [56.8, 18.6], [57.8, 19.8], [58.6, 20.6], [59.8, 22.5], [58.6, 23.6], [57.1, 24.0], [56.4, 24.9], [56.3, 26.3], [55.9, 25.6], [55.3, 25.3], [54.4, 24.5], [53.0, 24.1], [51.8, 24.0], [51.6, 24.6], [51.6, 25.4], [51.5, 26.1], [51.0, 26.0], [50.8, 25.2], [50.5, 25.9], [50.1, 26.5], [49.6, 27.1], [48.8, 27.9], [48.4, 28.6], [48.0, 29.4], [47.7, 30.1], [48.5, 31.5], [44, 33], [39, 33], [35.5, 31.5]];
+  const sh = new Shape(); OUT.forEach(([lo, la], i) => { const v = P(lo, la); i ? sh.lineTo(v.x, -v.z) : sh.moveTo(v.x, -v.z); }); sh.closePath();
+  const land = new Mesh(new ExtrudeGeometry(sh, { depth: 1.2, bevelEnabled: true, bevelSize: .6, bevelThickness: .4, bevelSegments: 2 }), mat(0xf0e2c8));
+  land.rotation.x = -Math.PI / 2; land.position.y = -.4; land.receiveShadow = true; scene.add(land);
+  const TOP = 1.2;
+  // the Hejaz and Asir mountains along the west, the Empty Quarter dunes to the south
+  const rnd = (() => { let a = 11; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+  const hillGeo = new ConeGeometry(1, 1, 5);
+  for (let i = 0; i < 48; i++) {
+    const t = rnd(); const lat = 28 - t * 12, lon = 36.9 + (28 - lat) * .45 + rnd() * 1.6;
+    const m = new Mesh(hillGeo, mat(rnd() < .5 ? 0xd9b48a : 0xcaa27a, { flatShading: true }));
+    const h = 1.2 + rnd() * 2.6; m.scale.set(1.6 + rnd() * 2.2, h, 1.6 + rnd() * 2.2);
+    const v = P(lon, lat, TOP + h / 2 - .1); m.position.copy(v); m.rotation.y = rnd() * 3; m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
+  const duneGeo = new SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
+  for (let i = 0; i < 40; i++) {
+    const v = P(46 + rnd() * 9, 18.5 + rnd() * 3.6, TOP - .1);
+    const m = new Mesh(duneGeo, mat(0xe3c597)); m.scale.set(3 + rnd() * 4, .6 + rnd() * .8, 1.5 + rnd() * 2); m.position.copy(v); m.rotation.y = -.5; m.receiveShadow = true; scene.add(m);
+  }
+  // places
+  const PL = D.places.map(p => ({ ...p, v: P(p.lon, p.lat, TOP) }));
+  PL.forEach(p => {
+    const dot = new Mesh(new CylinderGeometry(p.big ? .9 : .55, p.big ? .9 : .55, .5, 16), mat(p.kind === "holy" ? PAL.green : p.kind === "stop" ? PAL.clay : PAL.ink));
+    dot.position.copy(p.v).setY(TOP + .25); scene.add(dot);
+    S.label(p.name, p.v.clone().setY(TOP + 2.2), "x3d-label--" + (p.kind || "city") + (p.big ? "" : " x3d-label--sm") + (p.anchor ? " x3d-label--a-" + p.anchor : ""));
+  });
+  const byId = Object.fromEntries(PL.map(p => [p.id, p]));
+  // the road, as the coach drives it
+  const roadPts = D.road.map(([lo, la]) => P(lo, la, TOP + .2));
+  const road = new CatmullRomCurve3(roadPts, false, "centripetal", .2);
+  const roadLen = road.getLength();
+  const roadTube = new Mesh(new TubeGeometry(road, 400, .32, 6), new MeshBasicMaterial({ color: 0xbfae93 })); scene.add(roadTube);
+  const roadDone = new Mesh(new TubeGeometry(road, 400, .42, 6), new MeshBasicMaterial({ color: PAL.clay })); roadDone.geometry.setDrawRange(0, 0); scene.add(roadDone);
+  // the flight, an arc from the UAE to Jeddah, then a short road transfer to Makkah
+  const a = byId.dxb.v.clone().setY(TOP + .5), b = byId.jed.v.clone().setY(TOP + .5);
+  const mid = a.clone().add(b).multiplyScalar(.5).setY(TOP + 26);
+  const arc = new QuadraticBezierCurve3(a, mid, b);
+  const arcTube = new Mesh(new TubeGeometry(arc, 200, .18, 6), new MeshBasicMaterial({ color: 0x8aa0b8, transparent: true, opacity: .55 })); scene.add(arcTube);
+  const arcDone = new Mesh(new TubeGeometry(arc, 200, .3, 6), new MeshBasicMaterial({ color: PAL.navy })); arcDone.geometry.setDrawRange(0, 0); scene.add(arcDone);
+  const xfer = new LineCurve3(b, byId.mak.v.clone().setY(TOP + .5));
+  // vehicles
+  const bus = new Group();
+  const bb = new Mesh(new BoxGeometry(1.2, 1.1, 3.2), mat(0xfaf6ef)); bb.position.y = .75; bus.add(bb);
+  const bs = new Mesh(new BoxGeometry(1.22, .35, 3.22), mat(PAL.clay)); bs.position.y = .55; bus.add(bs);
+  const bw = new Mesh(new BoxGeometry(1.24, .32, 2.6), mat(0x2a3440)); bw.position.y = 1.0; bus.add(bw);
+  bus.traverse(o => o.castShadow = true); bus.scale.setScalar(1.4); scene.add(bus);
+  const plane = new Group();
+  const fus = new Mesh(new CylinderGeometry(.35, .3, 4, 10), mat(0xffffff)); fus.rotation.x = Math.PI / 2; plane.add(fus);
+  const wing = new Mesh(new BoxGeometry(4.2, .08, .9), mat(0xe9eef3)); plane.add(wing);
+  const tail = new Mesh(new BoxGeometry(.08, 1, .7), mat(PAL.navy)); tail.position.set(0, .5, 1.7); plane.add(tail);
+  const nose = new Mesh(new SphereGeometry(.35, 10, 8), mat(0xffffff)); nose.position.z = -2; plane.add(nose);
+  plane.traverse(o => o.castShadow = true); plane.scale.setScalar(1.3); scene.add(plane);
+  const van = bus.clone(); van.scale.setScalar(.9); van.visible = false; scene.add(van);
+  // night lights
+  const glow = new Group(); scene.add(glow);
+  PL.forEach(p => { const g = new Mesh(new SphereGeometry(p.big ? 2.2 : 1.4, 12, 8), new MeshBasicMaterial({ color: 0xffd58a, transparent: true, opacity: 0 })); g.position.copy(p.v).setY(TOP + .6); glow.add(g); });
+
+  const ui = {
+    play: el.querySelector("[data-act=play]"), clock: el.querySelector("[data-hud-clock]"), day: el.querySelector("[data-hud-day]"),
+    busBar: el.querySelector("[data-lane=bus]"), airBar: el.querySelector("[data-lane=air]"),
+    busKm: el.querySelector("[data-hud-buskm]"), airSt: el.querySelector("[data-hud-airst]"), busSt: el.querySelector("[data-hud-busst]")
+  };
+  // timeline in hours from 09:00 Wednesday (Dubai). Coach and flight start together, to compare.
+  const T = D.time; // { bus: hours to Makkah, air: {airport, flight, transfer} }
+  const airTotal = T.air.airport + T.air.flight + T.air.transfer;
+  const bg0 = new Color(0xdfe8e6), bgN = new Color(0x1d2846), seaN = new Color(0x34476a), sea0 = new Color(PAL.sea), tmp = new Color();
+  const stopsAt = D.road_stops; // [{at: fraction, id}]
+  let h = 0, playing = false;
+  const setTime = hours => {
+    h = hours;
+    const busK = clamp(h / T.bus);
+    const pt = road.getPointAt(busK), tan = road.getTangentAt(Math.min(.999, busK));
+    bus.position.copy(pt).setY(TOP); bus.rotation.y = Math.atan2(tan.x, tan.z) + Math.PI;
+    roadDone.geometry.setDrawRange(0, Math.floor(busK * 400) * 36);
+    // flight phases
+    let ak = 0;
+    if (h < T.air.airport) { plane.position.copy(a).setY(TOP + .9); plane.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z) + Math.PI, 0); van.visible = false; plane.visible = true; ui.airSt.textContent = D.s.air_airport; }
+    else if (h < T.air.airport + T.air.flight) {
+      ak = (h - T.air.airport) / T.air.flight;
+      const p = arc.getPointAt(ak), tg = arc.getTangentAt(Math.min(.999, ak));
+      plane.position.copy(p); plane.lookAt(p.clone().sub(tg)); plane.visible = true; van.visible = false;
+      ui.airSt.textContent = D.s.air_flying;
+    } else if (h < airTotal) {
+      ak = 1; plane.visible = false; van.visible = true;
+      const tk = (h - T.air.airport - T.air.flight) / T.air.transfer;
+      van.position.copy(xfer.getPoint(tk)).setY(TOP);
+      ui.airSt.textContent = D.s.air_transfer;
+    } else { ak = 1; plane.visible = false; van.visible = true; van.position.copy(byId.mak.v).setY(TOP); ui.airSt.textContent = D.s.arrived; }
+    arcDone.geometry.setDrawRange(0, Math.floor(ak * 200) * 36);
+    // where the coach is
+    let st = D.s.bus_road;
+    stopsAt.forEach(s => { if (busK >= s.at - .02 && busK < s.at + .03) st = s.say; });
+    if (busK >= 1) st = D.s.arrived;
+    ui.busSt.textContent = st;
+    ui.busKm.textContent = nf.format(Math.round(busK * D.road_km)) + " km";
+    ui.busBar.style.setProperty("--k", busK.toFixed(3));
+    ui.airBar.style.setProperty("--k", clamp(h / airTotal).toFixed(3));
+    ui.airBar.style.setProperty("--w", (airTotal / T.bus).toFixed(3));
+    // clock + day and night
+    const abs = 9 + h; const day = Math.floor(abs / 24); const hr = abs % 24;
+    ui.clock.textContent = String(Math.floor(hr)).padStart(2, "0") + ":" + String(Math.floor((hr % 1) * 60)).padStart(2, "0");
+    ui.day.textContent = D.s.days[day] || "";
+    const night = hr > 18.5 || hr < 5.5 ? 1 : hr > 17.5 ? (hr - 17.5) : hr < 6.5 ? (6.5 - hr) : 0;
+    scene.background = tmp.copy(bg0).lerp(bgN, night * .85).clone();
+    sea.material.color.copy(sea0).lerp(seaN, night * .8);
+    sun.intensity = 2.1 * (1 - night * .6); hemi.intensity = 1.2 * (1 - night * .3); hemi.color.setHex(night > .5 ? 0xc9d4f0 : 0xfff6e8);
+    glow.children.forEach(g => g.material.opacity = night * .55);
+    el.classList.toggle("is-night", night > .5);
+    S.request();
+  };
+  let playT = null;
+  const play = () => {
+    if (playT) S.stopTweens();
+    playing = true; el.classList.add("playing");
+    ui.play.setAttribute("aria-pressed", "true");
+    const dur = opts.reduce() ? .01 : 14;
+    playT = S.tween(dur, k => setTime(k * T.bus), () => { playing = false; el.classList.remove("playing"); ui.play.setAttribute("aria-pressed", "false"); playT = null; });
+  };
+  ui.play?.addEventListener("click", play);
+  // scrub the timeline by dragging sideways
+  S.onDrag = (dx, dy, type) => {
+    if (playT) { S.stopTweens(); playT = null; el.classList.remove("playing"); ui.play.setAttribute("aria-pressed", "false"); }
+    setTime(clamp(h + dx * T.bus / (el.clientWidth * .9), 0, T.bus));
+  };
+  S.useOrbit = true;
+  S.target.copy(P(47.4, 23.2));
+  S.orb = { ...S.orb, az: .1, pol: .7, dist: 150 };
+  S.onResize = w => { S.orb.dist = w < 640 ? 215 : 150; S.target.copy(P(w < 640 ? 46.6 : 47.4, 23.2)); S.camera.fov = w < 640 ? 40 : 34; S.camera.updateProjectionMatrix(); };
+  S.resize(); setTime(0);
+  let started = false;
+  new IntersectionObserver(es => { if (!started && es[0].isIntersecting) { started = true; play(); } }, { threshold: .5 }).observe(el);
+}
+
+window.Deafa3D = {
+  mount(spots, opts) {
+    const kinds = { drone, room, route };
+    spots.forEach(el => {
+      try { kinds[el.dataset["3d"]](el, opts); el.classList.add("is-3d"); }
+      catch (e) { console.error(e); el.classList.add("no-gl"); }
+    });
+  }
+};
