@@ -157,6 +157,52 @@ def ghaf(x):
             f'<ellipse cx="{x}" cy="770" rx="70" ry="38" fill="#7c8a55"/><ellipse cx="{x - 30}" cy="790" rx="40" ry="22" fill="#6d7b49"/>')
 
 
+def coach_side(x, y):
+    """A clean Deafa coach, side on, driving right. (x, y) is where the rear wheel touches the road."""
+    win = "".join(f'<rect x="{wx}" y="22" width="4" height="50" fill="#f7f4ee"/>' for wx in range(62, 320, 52))
+    def wheel(cx):
+        return (f'<circle cx="{cx}" cy="118" r="27" fill="#2a2c30"/>'
+                f'<g class="j-wheel" data-c="{cx} 118"><circle cx="{cx}" cy="118" r="21" fill="#17191c"/>'
+                f'<circle cx="{cx}" cy="118" r="10" fill="#b8bdc4"/>'
+                f'<rect x="{cx - 1.5}" y="99" width="3" height="38" fill="#6d727a"/><rect x="{cx - 19}" y="116.5" width="38" height="3" fill="#6d727a"/></g>')
+    return f'''<g class="jv jv-bus" transform="translate({x - 80} {y - 140})"><g class="jv-bob">
+  <ellipse cx="190" cy="140" rx="200" ry="9" fill="#000" opacity=".28"/>
+  <path d="M0 22 Q0 0 22 0 H338 Q366 0 376 24 L388 98 Q390 120 368 120 H14 Q0 120 0 106 Z" fill="#f7f4ee"/>
+  <path d="M16 18 H334 Q350 18 355 32 L362 74 H16 Z" fill="#1b2540"/>{win}
+  <path d="M352 34 L360 74 H344 V34 Z" fill="#2d3d5c"/>
+  <rect x="306" y="78" width="30" height="40" rx="3" fill="none" stroke="#d9d1c2" stroke-width="2"/>
+  <rect x="0" y="80" width="389" height="5" fill="#c8693f"/>
+  <path d="M0 88 H389 L390 104 Q390 120 368 120 H14 Q0 120 0 106 Z" fill="#1d3557"/>
+  <text x="150" y="108" font-size="13" font-weight="600" letter-spacing="4" fill="#f4f1ea" font-family="Instrument Sans, sans-serif">DEAFA</text>
+  <rect x="378" y="88" width="10" height="9" rx="2" fill="#ffe3a0"/>
+  <rect x="0" y="84" width="5" height="16" rx="1" fill="#b4412a"/>
+  <path d="M372 26 L392 30 L392 40 L384 40 Z" fill="#17191c"/>
+  {wheel(80)}{wheel(304)}
+</g></g>'''
+
+
+def headlight(x, y):
+    return (f'<g class="jv jv-bus"><g class="glow" opacity="0"><path d="M{x + 386} {y - 44} L{x + 700} {y - 84} L{x + 700} {y + 4} Z" fill="#ffe7b0" opacity=".35"/>'
+            f'<circle cx="{x + 386}" cy="{y - 44}" r="14" fill="#fff1c9" opacity=".9"/></g></g>')
+
+
+def plane_side(x, y):
+    return f'''<g class="jv jv-air" transform="translate({x} {y})"><g class="jv-float">
+  <defs><linearGradient id="jtrail" x1="1" x2="0"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+  <rect x="-520" y="54" width="560" height="6" rx="3" fill="url(#jtrail)"/>
+  <rect x="-470" y="70" width="520" height="4" rx="2" fill="url(#jtrail)" opacity=".6"/>
+  <path d="M0 58 Q0 38 28 36 H260 Q296 36 318 50 Q330 58 318 66 Q296 80 260 80 H28 Q0 78 0 58 Z" fill="#f7f4ee"/>
+  <path d="M18 36 L-8 -24 H20 L70 36 Z" fill="#1d3557"/>
+  <path d="M0 60 H330" stroke="#c8693f" stroke-width="4"/>
+  <path d="M96 72 L44 136 H76 L168 72 Z" fill="#d9d1c2"/>
+  <path d="M130 48 L100 8 H118 L174 48 Z" fill="#cfc6b5"/>
+  <path d="M286 44 Q304 46 312 54 H290 Z" fill="#1b2540"/>
+  <g fill="#1b2540">{"".join(f'<circle cx="{cx}" cy="50" r="3.4"/>' for cx in range(48, 270, 16))}</g>
+  <rect x="120" y="80" width="44" height="14" rx="7" fill="#9aa0a8"/>
+  <text x="200" y="74" font-size="11" font-weight="600" letter-spacing="3" fill="#1d3557" font-family="Instrument Sans, sans-serif">DEAFA</text>
+</g></g>'''
+
+
 def scene():
     far = [
         # hazy Dubai far skyline, low ridge, far Hejaz range
@@ -173,7 +219,7 @@ def scene():
         '<g fill="#6e5547">' + mountains(3050, 4450, 700, 500, 610, 9, 9) + '</g>',
         '<g fill="#4f3f37">' + mosque(3640) + '</g>',
         '<g fill="#5b4a44">' + mountains(4050, 5600, 700, 360, 520, 10, 11) + '</g>',
-        '<g fill="#3e3a44">' + clock_tower(4800) + "".join(tower(4300 + i * 70, 52, 470 + (i * 53) % 120) for i in range(6)) + "".join(tower(5000 + i * 70, 52, 480 + (i * 41) % 110) for i in range(7)) + '</g>',
+        '<g fill="#3e3a44"><g transform="translate(4800 670) scale(.56) translate(-4800 -670)">' + clock_tower(4800) + '</g>' + "".join(tower(4300 + i * 70, 52, 470 + (i * 53) % 120) for i in range(6)) + "".join(tower(5000 + i * 70, 52, 480 + (i * 41) % 110) for i in range(7)) + '</g>',
     ]
     near = [
         '<g fill="#e7c48f">' + dunes(0, 8000, 870, 70, 21, 22) + '</g>',
@@ -185,11 +231,11 @@ def scene():
         sign(2350, "Al Ghuwaifat", "الغويفات"),
         "".join(lamp(x) for x in range(3500, 4300, 400)),
         sign(5200, "Qarn al-Manazil", "قرن المنازل"),
-        sign(6900, "Makkah", "مكة المكرمة"),
+        sign(6150, "Makkah", "مكة المكرمة"),
         "".join(lamp(x) for x in range(6500, 8000, 380)),
     ]
     glow_mid = ('<g fill="#ffe3a3" opacity=".9">' + dubai_windows() + '</g>'
-                '<g fill="#ffe7ad">' + makkah_lights(4800) + '</g>' + clock_glow(4800))
+                '<g fill="#ffe7ad">' + makkah_lights(4800) + '</g>' + '<g transform="translate(4800 670) scale(.56) translate(-4800 -670)">' + clock_glow(4800) + '</g>')
     glow_near = "".join(lamp_glow(x) for x in list(range(120, 1700, 420)) + list(range(3500, 4300, 400)) + list(range(6500, 8000, 380)))
     stars = "".join(f'<circle cx="{R.randint(0, 1600)}" cy="{R.randint(20, 420)}" r="{R.choice([1, 1.4, 2])}"/>' for _ in range(90))
 
@@ -203,7 +249,10 @@ def scene():
 <g class="L" data-len="3200" data-k=".6">{"".join(far)}</g>
 <g class="L" data-len="5600">{"".join(mid)}</g>
 <g class="L" data-len="8000">{"".join(near)}</g>
+{plane_side(700, 300)}
+{coach_side(680, 932)}
 <rect id="dim" width="1600" height="1000" fill="#0d1424" opacity="0"/>
+{headlight(600, 932)}
 <g class="L glow" data-len="5600" opacity="0">{glow_mid}</g>
 <g class="L glow" data-len="8000" opacity="0">{glow_near}</g>
 </svg>'''

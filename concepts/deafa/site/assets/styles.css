@@ -600,7 +600,7 @@ html[dir="rtl"] .x3d-meter i { background: linear-gradient(-90deg, #f3d9c9, #e9b
 .picked.flash { animation: flash .7s var(--ease); }
 @keyframes flash { from { box-shadow: 0 0 0 4px rgba(156,67,32,.35); } to { box-shadow: 0 0 0 0 rgba(156,67,32,0); } }
 
-.arrive::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(55% 45% at 50% 50%, rgba(12,17,32,.78), rgba(12,17,32,0)); }
+.arrive::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(62% 58% at 50% 52%, rgba(12,17,32,.9), rgba(12,17,32,.55) 60%, rgba(12,17,32,.15)); }
 @media (max-width: 899px) { .js.dock-on .stage { padding-bottom: 84px; transition: padding .3s var(--ease); } }
 
 /* hero picker */
@@ -745,3 +745,11 @@ html[dir="rtl"][data-mode="bus"] .row[data-row-mode="bus"], html[dir="rtl"][data
 @media (max-width: 1019px) { .veh-box { max-width: 560px; } }
 .x3d-follow svg { width: 16px; height: 16px; flex: none; }
 .nl-air, html[data-mode="air"] .nl-bus { display: none; } html[data-mode="air"] .nl-air { display: inline; }
+/* the journey's own coach or plane, following coach or air */
+.jv-air, html[data-mode="air"] .jv-bus { display: none; }
+html[data-mode="air"] .jv-air { display: inline; }
+.jv { opacity: calc(1 - var(--a, 0)); }
+.jv-bob { animation: v-bob .5s ease-in-out infinite alternate; }
+.jv-float { animation: v-float 4s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .jv-bob, .jv-float { animation: none; } }
+.arrive-b .num { white-space: nowrap; }

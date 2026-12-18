@@ -155,6 +155,7 @@
     const svg = $(".world", journey);
     const layers = $$(".L", svg).map(g => ({ g, len: +g.dataset.len }));
     const glows = $$(".glow", svg);
+    const wheels = $$(".j-wheel", svg);
     const sk = [0, 1, 2].map(i => $("#sk" + i, svg));
     const sun = $("#sun", svg), moon = $("#moon", svg), stars = $("#stars", svg), dim = $("#dim", svg);
     const stops = $$(".stop", journey);
@@ -205,6 +206,8 @@
         stars?.setAttribute("opacity", (clamp((p - .62) / .16) * .9).toFixed(3));
         dim?.setAttribute("opacity", (clamp((p - .5) / .2) * .5).toFixed(3));
         glows.forEach(g => g.setAttribute("opacity", clamp((p - .55) / .15).toFixed(3)));
+        // the coach's wheels turn as the road goes by
+        wheels.forEach(w => w.setAttribute("transform", `rotate(${((p * 9000) % 360).toFixed(1)} ${w.dataset.c})`));
         const o = 1 - clamp(p / .09);
         stage.style.setProperty("--o", o.toFixed(3));
         stage.style.setProperty("--pe", o > .5 ? "auto" : "none");

@@ -74,6 +74,7 @@ EN = dict(
     pick_label="Choose how you travel and your hotel tier", by_coach="By coach", by_air="By air", pick_meals="3 meals a day", pick_walk="See the walk from this hotel", pick_hint="Tap a tier to see its price and walk",
     tier_names=dict(budget="Budget", bronze="Bronze", silver="Silver", gold="Gold"),
     ride="Scroll to ride along", skip_journey="Skip the journey",
+    j_k_air="The flight, every Thursday", j_h_air="Fly from Dubai to Makkah.", j_lede_air="About 7 hours door to hotel. Scroll, and watch the land roll by below, from the Dubai skyline to the lights of Makkah.",
     j_k="The coach, every Wednesday", j_h="Ride along from Sharjah to Makkah.", j_lede="About 2,000 km in a day and a night. Scroll, and watch the road go by from the Dubai skyline to the lights of Makkah.",
     times_note="Times are approximate",
     stops=[
@@ -83,8 +84,8 @@ EN = dict(
         ("Overnight", "The Meeqat", "We stop at Qarn al-Manazil so everyone can enter ihram, pray and make the intention."),
         ("Thursday", "Makkah", "Check in, rest, then perform Umrah together with your guide."),
     ],
-    talbiyah="لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ",
-    arrive_title="You're here.", arrive_body="Next coach leaves", reserve="Reserve a seat on WhatsApp",
+    talbiyah="لبيك اللهم لبيك",
+    arrive_title="You're here.", arrive_body="Next coach leaves", arrive_body_air="Next flight leaves", reserve="Reserve a seat on WhatsApp",
 
     s1_k="This week", s1_h="Every Umrah starts with <em>one message.</em>",
     s1_lede="Tell us the date and how many of you are travelling. We reply with prices for your room and the seats left.",
@@ -180,6 +181,7 @@ AR = dict(
     pick_label="اختر طريقة السفر وفئة الفندق", by_coach="بالحافلة", by_air="بالطيران", pick_meals="3 وجبات يومياً", pick_walk="شاهد المشي من هذا الفندق", pick_hint="اختر فئة لترى سعرها ومسافتها",
     tier_names=dict(budget="الاقتصادية", bronze="البرونزية", silver="الفضية", gold="الذهبية"),
     ride="مرّر للأسفل لترافق الرحلة", skip_journey="تخطَّ الرحلة",
+    j_k_air="الطيران، كل خميس", j_h_air="طِر من دبي إلى مكة.", j_lede_air="نحو 7 ساعات من الباب إلى الفندق. مرّر للأسفل وشاهد الأرض من تحتك، من أبراج دبي إلى أضواء مكة.",
     j_k="الحافلة، كل أربعاء", j_h="رافقنا من الشارقة إلى مكة.", j_lede="نحو 2,000 كيلومتر في يوم وليلة. مرّر للأسفل وشاهد الطريق من أبراج دبي إلى أضواء مكة.",
     times_note="الأوقات تقريبية",
     stops=[
@@ -189,8 +191,8 @@ AR = dict(
         ("خلال الليل", "الميقات", "نتوقف عند قرن المنازل ليُحرم الجميع ويصلّوا ويعقدوا النية."),
         ("الخميس", "مكة المكرمة", "تسجيل الوصول والراحة، ثم أداء العمرة مع المرشد."),
     ],
-    talbiyah="لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ",
-    arrive_title="وصلت.", arrive_body="الحافلة القادمة تنطلق", reserve="احجز مقعدك عبر واتساب",
+    talbiyah="لبيك اللهم لبيك",
+    arrive_title="وصلت.", arrive_body="الحافلة القادمة تنطلق", arrive_body_air="الرحلة الجوية القادمة تنطلق", reserve="احجز مقعدك عبر واتساب",
 
     s1_k="هذا الأسبوع", s1_h="كل عمرة تبدأ <em>برسالة واحدة.</em>",
     s1_lede="أخبرنا بالموعد وعدد المسافرين، ونرد عليك بأسعار غرفتك والمقاعد المتبقية.",

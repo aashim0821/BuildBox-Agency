@@ -124,6 +124,7 @@ def header(t, root, home):
 def hero(t, root):
     nxt = departures(1)[0][0]
     back = nxt + dt.timedelta(days=10)
+    nxt_air = next(d for d, m in departures(4) if m == "air")
     stops = "".join(
         f'<li class="stop" data-i="{i}"><span class="stop-n">0{i + 1}</span><p class="stop-t">{a}</p><h2 class="stop-h">{b}</h2><p>{c}</p></li>'
         for i, (a, b, c) in enumerate(t["stops"]))
@@ -135,15 +136,15 @@ def hero(t, root):
       {scene()}
       <div class="grain" aria-hidden="true"></div>
       <div class="hero-copy hero-copy--journey">
-        <p class="eyebrow">{t['j_k']}</p>
-        <h2 class="h1 h1--journey" id="h-journey">{t['j_h']}</h2>
-        <p class="lede">{t['j_lede']}</p>
+        <p class="eyebrow"><span class="nl-bus">{t['j_k']}</span><span class="nl-air">{t['j_k_air']}</span></p>
+        <h2 class="h1 h1--journey" id="h-journey"><span class="nl-bus">{t['j_h']}</span><span class="nl-air">{t['j_h_air']}</span></h2>
+        <p class="lede"><span class="nl-bus">{t['j_lede']}</span><span class="nl-air">{t['j_lede_air']}</span></p>
       </div>
       <ol class="stops" aria-label="{t['times_note']}">{stops}</ol>
       <div class="arrive" aria-hidden="true">
         <p class="talbiyah" lang="ar" dir="rtl">{t['talbiyah']}</p>
         <p class="arrive-h">{t['arrive_title']}</p>
-        <p class="arrive-b">{t['arrive_body']} <b class="num" data-next-short>{dfmt(nxt, t)}</b> · {t['from_']} <b class="num">AED 899</b></p>
+        <p class="arrive-b"><span class="nl-bus">{t['arrive_body']} <b class="num" data-next-short>{dfmt(nxt, t)}</b> · {t['from_']} <b class="num">AED 899</b></span><span class="nl-air">{t['arrive_body_air']} <b class="num">{dfmt(nxt_air, t)}</b> · {t['from_']} <b class="num">AED 2,049</b></span></p>
         {btn_wa(t, t['reserve'], msg, extra='data-wa-next tabindex="-1"')}
       </div>
       <div class="ride" aria-hidden="true"><span>{t['ride']}</span><i></i></div>
