@@ -171,6 +171,8 @@ function drone(el, opts) {
   const SKY = night ? 0x1b2540 : 0xf1ebe0;
   const S = makeStage(el, { ...opts, fov: 38, bg: SKY });
   const { scene } = S;
+  // a far-off near plane keeps depth precise across the whole city, so flat layers never flicker
+  S.camera.near = 1.5; S.camera.updateProjectionMatrix();
   scene.fog = night ? new Fog(SKY, 200, 470) : new Fog(SKY, 260, 520);
   const L = lights(scene, { sun: night ? [-170, 70, 90] : [-70, 160, 60], size: 120, hemi: night ? .9 : 1.6, intensity: night ? .55 : 1.8 });
   if (night) {
@@ -182,7 +184,7 @@ function drone(el, opts) {
     gr.addColorStop(0, "rgba(255,236,200,.95)"); gr.addColorStop(.45, "rgba(255,214,150,.35)"); gr.addColorStop(1, "rgba(255,200,130,0)");
     cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
     const glow = new Mesh(new PlaneGeometry(130, 130), new MeshBasicMaterial({ map: new CanvasTexture(cv), transparent: true, blending: AdditiveBlending, depthWrite: false }));
-    glow.rotation.x = -Math.PI / 2; glow.position.y = .25; scene.add(glow);
+    glow.rotation.x = -Math.PI / 2; glow.position.y = .32; scene.add(glow);
   }
 
   // ground + roads (1 unit = 10 m)
@@ -192,11 +194,11 @@ function drone(el, opts) {
   const lines = [-18, 18]; for (let v = 30; v <= LIM; v += 12) lines.push(v, -v);
   const roadM = mat(night ? 0x5e544a : PAL.road);
   lines.forEach(v => {
-    const a = new Mesh(new PlaneGeometry(R, LIM * 2 + R), roadM); a.rotation.x = -Math.PI / 2; a.position.set(v, .02, 0); a.receiveShadow = true; scene.add(a);
-    const b = new Mesh(new PlaneGeometry(LIM * 2 + R, R), roadM); b.rotation.x = -Math.PI / 2; b.position.set(0, .021, v); b.receiveShadow = true; scene.add(b);
+    const a = new Mesh(new PlaneGeometry(R, LIM * 2 + R), roadM); a.rotation.x = -Math.PI / 2; a.position.set(v, .08, 0); a.receiveShadow = true; scene.add(a);
+    const b = new Mesh(new PlaneGeometry(LIM * 2 + R, R), roadM); b.rotation.x = -Math.PI / 2; b.position.set(0, .14, v); b.receiveShadow = true; scene.add(b);
   });
 
-  const plaza = new Mesh(new PlaneGeometry(62, 62), mat(night ? 0xbdb4a4 : 0xf6f1e7)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; scene.add(plaza);
+  const plaza = new Mesh(new PlaneGeometry(62, 62), mat(night ? 0xbdb4a4 : 0xf6f1e7)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .22; plaza.receiveShadow = true; scene.add(plaza);
   // Masjid al-Haram: a pale courtyard building with minarets, kept simple and respectful
   const haram = new Group(); scene.add(haram);
   const outer = new Shape(); const s = 16;
@@ -204,9 +206,18 @@ function drone(el, opts) {
   const hole = new Path(); hole.absarc(0, 0, 8.5, 0, Math.PI * 2, true); outer.holes.push(hole);
   const body = new Mesh(new ExtrudeGeometry(outer, { depth: 3.2, bevelEnabled: false, curveSegments: 40 }), mat(PAL.stone3));
   body.rotation.x = -Math.PI / 2; body.castShadow = body.receiveShadow = true; haram.add(body);
-  const court = new Mesh(new CylinderGeometry(8.5, 8.5, .12, 48), mat(PAL.marble)); court.position.y = .06; court.receiveShadow = true; haram.add(court);
-  const kaaba = new Mesh(new BoxGeometry(1.2, 1.4, 1.1), mat(0x1c1c1e)); kaaba.position.y = .7; kaaba.castShadow = true; haram.add(kaaba);
-  const band = new Mesh(new BoxGeometry(1.22, .12, 1.12), mat(PAL.gold)); band.position.y = 1.05; haram.add(band);
+  const court = new Mesh(new CylinderGeometry(8.5, 8.5, .5, 64), mat(PAL.marble)); court.position.y = .25; court.receiveShadow = true; haram.add(court);
+  // drawn larger than true scale so it reads from the air
+  const kaaba = new Mesh(new BoxGeometry(3.4, 3.8, 3.0), mat(0x141416)); kaaba.position.y = .5 + 1.9; kaaba.rotation.y = .5; kaaba.castShadow = true; haram.add(kaaba);
+  const band = new Mesh(new BoxGeometry(3.44, .34, 3.04), night ? new MeshBasicMaterial({ color: 0xe8c27a }) : mat(PAL.gold)); band.position.y = .5 + 2.85; band.rotation.y = .5; haram.add(band);
+  const door = new Mesh(new BoxGeometry(.7, 1.3, .04), night ? new MeshBasicMaterial({ color: 0xd8b26a }) : mat(PAL.gold)); door.position.set(Math.sin(.5) * 1.52, .5 + 1.5, Math.cos(.5) * 1.52); door.rotation.y = .5; haram.add(door);
+  const N = 260, crowd = new InstancedMesh(new CylinderGeometry(.13, .13, .5, 5), new MeshBasicMaterial({ color: night ? 0xfff6e6 : 0xffffff }), N);
+  const pil = Array.from({ length: N }, (_, i) => ({ r: 2.9 + (i % 13) * .38 + Math.random() * .2, a: Math.random() * Math.PI * 2, v: .16 + Math.random() * .06 }));
+  const oP = new Object3D();
+  const placeCrowd = () => { pil.forEach((p, i) => { oP.position.set(Math.cos(p.a) * p.r, .75, Math.sin(p.a) * p.r); oP.updateMatrix(); crowd.setMatrixAt(i, oP.matrix); }); crowd.instanceMatrix.needsUpdate = true; };
+  placeCrowd(); haram.add(crowd);
+  // tawaf goes anticlockwise seen from above
+  S.updaters.push(dt => { if (opts.reduce() || !S.visible) return false; pil.forEach(p => { p.a -= p.v * dt / (p.r / 3); }); placeCrowd(); return true; });
   const minM = mat(PAL.stone3);
   [[-s, -s], [s, -s], [s, s], [-s, s], [0, -s], [-s, 0], [s, 0], [-6, s], [6, s]].forEach(([x, z]) => {
     const m = new Mesh(new CylinderGeometry(.45, .6, 12, 8), minM); m.position.set(x, 6, z); m.castShadow = true; haram.add(m);

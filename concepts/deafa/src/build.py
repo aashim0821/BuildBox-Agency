@@ -157,13 +157,14 @@ def hero(t, root):
 def hero3d(t, root):
     """First screen: live 3D Makkah at dusk behind the headline, the next departure, the tier picker and both buttons."""
     nxt = departures(1)[0][0]
+    nxt_air = next(d for d, m in departures(4) if m == "air")
     msg = f"Assalamu alaikum. I would like to reserve seats on the Umrah coach leaving {nxt.strftime('%A %-d %B')}."
     poster = f"{root}img/hero-dusk"
     return f"""<section class="hero3d" aria-labelledby="h-hero" style="--poster:url('{poster}{'-ar' if t['lang'] == 'ar' else ''}.webp');--poster-m:url('{poster}-m.webp')">
   <div class="hero3d-poster" aria-hidden="true"></div>
   {x3d.hero_stage(t['lang'])}
   <div class="hero3d-copy">
-    <a class="nextline" href="#dates"><span class="live" aria-hidden="true"></span><span>{t['next_coach']} <b class="num" data-next-short>{dfmt(nxt, t)}</b></span><span>{t['from_']} <b class="num" data-hero-from>AED 899</b></span></a>
+    <a class="nextline" href="#dates"><span class="live" aria-hidden="true"></span><span class="nl-bus">{t['next_coach']} <b class="num" data-next-short>{dfmt(nxt, t)}</b></span><span class="nl-air">{t['next_flight']} <b class="num">{dfmt(nxt_air, t)}</b></span><span>{t['from_']} <b class="num" data-hero-from>AED 899</b></span></a>
     <h1 class="h1" id="h-hero">{t['h1']}</h1>
     <p class="lede">{t['lede']}</p>
     {picker(t)}

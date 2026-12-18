@@ -744,3 +744,4 @@ html[data-mode="bus"] .row[data-row-mode="bus"], html[data-mode="air"] .row[data
 html[dir="rtl"][data-mode="bus"] .row[data-row-mode="bus"], html[dir="rtl"][data-mode="air"] .row[data-row-mode="air"] { box-shadow: inset -3px 0 0 var(--clay-2); }
 @media (max-width: 1019px) { .veh-box { max-width: 560px; } }
 .x3d-follow svg { width: 16px; height: 16px; flex: none; }
+.nl-air, html[data-mode="air"] .nl-bus { display: none; } html[data-mode="air"] .nl-air { display: inline; }
