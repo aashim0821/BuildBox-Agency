@@ -136,3 +136,15 @@ Every page deafagroup.com has now exists in the concept, in English, each with o
 Source: `src/pages.py` (pages, site menu, footer), new 3D scenes `rites` and `fleet` in `src/3d/world3d.js`.
 Budget and Gold now use the full price tables from their package pages, so the cheapest flight is AED 1,939 (no meals), not 2,049.
 Not built: the eight emirate city pages and month pages (SEO landing pages, same template as `departures.html`), Arabic versions of the inside pages.
+
+## v6: our own structure, not Deafa's (18 Dec 2026)
+
+Deafa's site is organised like its back office: packages, services, hotels, bank accounts. Copying that made the concept a reskin. A pilgrim thinks in steps, so the site is now five pages in order, each ending with "next step":
+
+1. `plan.html` Plan your Umrah: six choices (who's going, coach or flight, the walk, the room, meals, price and date). One shared state: the presets, the 3D race, the 3D city, the 3D room and the calculator all stay in step, a trip bar follows you down the page, and the WhatsApp message carries every choice.
+2. `dates.html` Dates: countdown, every departure with its return day, calendar, Ramadan nights.
+3. `ready.html` Get ready: enter your travel date and every task gets a deadline (passport, vaccine, visa, packing, the rites in 3D).
+4. `stay.html` Your days there: a day in Makkah hour by hour (the walk, the hotels, the food, the cars and ziyarat, then Madinah).
+5. `why.html` Why Deafa: promises, offices, questions, a message composer, paying safely.
+
+Package pages and the two deep guides stay as detail pages. The old copied URLs (`visa.html`, `hotels.html`, `packages/index.html`, etc.) now redirect to the right step.

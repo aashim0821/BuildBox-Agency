@@ -119,7 +119,7 @@ def page(path, title, desc, body, here=None):
     h1 = re.search(r'<h1.*?</h1>', body, re.S)
     ital = f'<link rel="preload" href="{root}fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>' if h1 and "<em>" in h1.group(0) else ""
     return "\n".join([B.head(T, root, title=f"{title} | BUILDBOX concept for Deafa", desc=f"BUILDBOX concept for Deafa. Not a live site. {desc}", extra_preload=ital),
-                      header(root, here or path), body, footer(root), B.dock(T),
+                      header6(root, here or path), body, footer6(root), B.dock(T),
                       f'<script src="{root}assets/app.js?v={B.VER}" defer></script>\n</body>\n</html>'])
 
 
@@ -186,7 +186,7 @@ def j(obj):
 
 
 # ================================================================== PACKAGES HUB
-def packages_hub():
+def packages_hub(parts=False):
     root = "../"
     rows = ""
     for t in TIER_ORDER:
@@ -235,6 +235,8 @@ def packages_hub():
     <p class="small">An estimate from published prices. Deafa confirms the final price before you pay. Child fares for ages 2 to 12 {tbc()}</p>
   </div>
 </form>"""
+    if parts:
+        return locals()
     body = (phero(root, [("Packages", "packages/")], "Umrah packages from the UAE", "Every package, side by side.",
                   "Four hotel tiers, by coach every Wednesday or by air every Thursday, with or without three meals a day. Pick what matters most: price, the walk, or the time on the road.",
                   side=f'<figure class="phero-photo phero-photo--chips"><img src="{root}img/group-airport-1.webp" alt="A Deafa group at the airport" fetchpriority="high"><span class="chip c1"><svg aria-hidden="true"><use href="#i-bus"/></svg>Coach from <b class="num">AED {aed(FROM_BUS)}</b></span><span class="chip c2"><svg aria-hidden="true"><use href="#i-plane"/></svg>Flight from <b class="num">AED {aed(FROM_AIR)}</b></span><span class="chip c3">Walk <b class="num">300 m to 1.5 km</b></span><figcaption>Photo: Deafa</figcaption></figure>',
@@ -257,7 +259,7 @@ FAMILY = [
 ]
 
 
-def family():
+def family(parts=False):
     root = "../"
     plans = ""
     for i, (d, n, p, f) in enumerate(FAMILY):
@@ -280,6 +282,8 @@ def family():
 <li><b>Ages 2 to 12</b><span>Discounted fares. Deafa quotes the exact amount with your dates.</span></li>
 <li><b>Groups of 10 or more</b><span>A group discount, and a tailored quote usually within a day.</span></li></ul>"""
     side = f'<figure class="phero-photo"><img src="{root}img/group-room-makkah.webp" alt="A Deafa group in their hotel room in Makkah" fetchpriority="high"><figcaption>Photo: Deafa, from deafagroup.com</figcaption></figure>'
+    if parts:
+        return locals()
     body = (phero(root, [("Packages", "packages/"), ("Family Umrah", "packages/family.html")], "Family Umrah · by air", "Umrah with the whole family, at your own pace.",
                   "Private rooms, a car that waits for you, and a guide who knows that children need breaks. Choose 5, 8 or 10 days.",
                   side=side, facts=[("From, per person", "AED 2,999"), ("Under 2", "Free on the flight"), ("Groups of 10+", "Discount")],
@@ -301,7 +305,7 @@ RAMADAN_GROUPS = [
 ]
 
 
-def ramadan():
+def ramadan(parts=False):
     root = "../"
     # 30 nights of moon, drawn as SVG phases; night 31 = Eid
     moons = ""
@@ -329,6 +333,8 @@ def ramadan():
     <a class="btn btn--wa" data-rmd-wa href="{wa('Assalamu alaikum.')}"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>Register interest on WhatsApp</span></a>
   </form>
 </div>"""
+    if parts:
+        return locals()
     body = (phero(root, [("Packages", "packages/"), ("Ramadan Umrah", "packages/ramadan.html")], "Ramadan Umrah 2027", "Ramadan in Makkah. <em>Choose your nights.</em>",
                   "Four groups, by coach or by air, with suhoor and iftar from Deafa's kitchen if you want them. Dates and prices are not published yet, and these groups fill first, so register your interest now.",
                   side='<div class="nightcard" aria-hidden="true"><svg viewBox="0 0 400 420"><defs><radialGradient id="ng" cx="50%" cy="20%"><stop offset="0" stop-color="#2d3a6b"/><stop offset="1" stop-color="#0f1424"/></radialGradient></defs><rect width="400" height="420" rx="26" fill="url(#ng)"/>' + "".join(f'<circle class="tw" style="--i:{i}" cx="{(i * 73) % 380 + 10}" cy="{(i * 41) % 220 + 14}" r="{1 + i % 3 * .6}" fill="#fff"/>' for i in range(34)) + '<path class="cres" d="M268 60a62 62 0 1 0 36 112 52 52 0 1 1-36-112z" fill="#f3dfae"/><path d="M0 330 Q60 300 100 320 L100 250 Q120 220 140 250 L140 310 Q200 280 260 310 L260 230 L270 180 L280 230 L280 312 Q340 290 400 320 V420 H0Z" fill="#0a0e1a"/><g class="lant"><line x1="90" y1="0" x2="90" y2="120" stroke="#c9a35a"/><rect x="76" y="120" width="28" height="44" rx="10" fill="#ffcf7a"/></g><g class="lant l2"><line x1="330" y1="0" x2="330" y2="200" stroke="#c9a35a"/><rect x="320" y="200" width="20" height="32" rx="8" fill="#ffcf7a"/></g></svg></div>',
@@ -345,7 +351,7 @@ def ramadan():
 
 
 # ================================================================== DEPARTURES
-def departures_page():
+def departures_page(parts=False):
     root = ""
     deps = departures(30)
     nxt_bus = next(d for d, m in deps if m == "bus")
@@ -373,6 +379,8 @@ def departures_page():
   <p class="small"><span class="nl-bus">{nxt_bus.strftime('%A %-d %B')}, 8:00 · Sharjah</span><span class="nl-air">{nxt_air.strftime('%A %-d %B')} · times on booking {tbc()}</span></p>
 </div>"""
     toggle = '<div class="seg2 dl-toggle" role="group" aria-label="Show"><button type="button" data-mode="bus" aria-pressed="true"><svg aria-hidden="true" width="18" height="18"><use href="#i-bus"/></svg> Coach</button><button type="button" data-mode="air" aria-pressed="false"><svg aria-hidden="true" width="18" height="18"><use href="#i-plane"/></svg> Flight</button></div>'
+    if parts:
+        return locals()
     body = (phero(root, [("Departures", "departures.html")], "Departure dates", "A coach every Wednesday. <em>A flight every Thursday.</em>",
                   "Pick a date, hold a seat on WhatsApp, and pay the deposit when Deafa confirms. Coaches leave Sharjah at 8:00 and Dubai at 9:00.",
                   side=count + toggle)
@@ -398,7 +406,7 @@ OWN_HOTELS = [
 PARTNER_HOTELS = [("Elaf Al Diamond", "Makkah", 3, 300, "gold"), ("Johra Mayassar", "Makkah", 0, 1500, "budget"), ("Rawafed Al Asimah", "Makkah", 0, None, "budget"), ("Jood Al Marjan", "Madinah", 0, None, "budget")]
 
 
-def hotels_page():
+def hotels_page(parts=False):
     root = ""
     import math
     # radial map: the Haram in the middle, rings every 250 m, each hotel at its distance
@@ -432,6 +440,8 @@ def hotels_page():
         dist = f"{d:,} m" if d else ("Shuttle" if c == "Makkah" or n.startswith("Abraj") else "TBC")
         cards += f"""<article class="hotel hcard reveal" data-city="{c.lower()}" data-own="{'own' if own else 'partner'}"><div class="hotel-img">{im}</div><div class="b">{tag}<span class="dist num">{dist}</span><h3 class="h3">{n}</h3><p class="small">{c} · {'★' * s if s else 'Stars TBC'} · {'run by Deafa' if own else 'partner hotel'}</p></div></article>"""
     filt = '<div class="seg2 seg2--3 hfilter" role="group" aria-label="Show hotels in"><button type="button" data-hf="all" aria-pressed="true">All</button><button type="button" data-hf="makkah" aria-pressed="false">Makkah</button><button type="button" data-hf="madinah" aria-pressed="false">Madinah</button></div>'
+    if parts:
+        return locals()
     body = (phero(root, [("Hotels", "hotels.html")], "Hotels", "Nine hotels Deafa runs itself.",
                   "Most Umrah companies rent rooms. Deafa started in hospitality and runs its own hotels in Makkah and Madinah, so the room you are shown is the room you get, and someone from Deafa is downstairs.",
                   side=f'<figure class="phero-photo"><img src="{root}img/hotel-waref-lobby.webp" alt="The lobby of Waref Al Deafah, Makkah" fetchpriority="high"><figcaption>Waref Al Deafah. Photo: Deafa</figcaption></figure>',
@@ -445,7 +455,7 @@ def hotels_page():
 
 
 # ================================================================== VISA
-def visa():
+def visa(parts=False):
     root = ""
     vis = [("10 days", 499, "Umrah e-visa"), ("15 days", 509, "Umrah e-visa"), ("21 days", 519, "Umrah e-visa"), ("1 year", 599, "Saudi tourist visa")]
     vbtn = "".join(f'<button type="button" data-v="{i}" data-days="{[10, 15, 21, 365][i]}" aria-pressed="{str(i == 0).lower()}"><b>{a}</b><small class="num">AED {p}</small></button>' for i, (a, p, d) in enumerate(vis))
@@ -468,6 +478,8 @@ def visa():
 <li><b>Arrive on your stated date</b><span>Entering on a different date can void the visa.</span></li>
 <li><b>Book the first leg with the visa</b><span>Transport from the border or airport to your hotel.</span></li>
 <li><b>Carry your Nusuk confirmation</b><span>On your phone and printed.</span></li></ul>"""
+    if parts:
+        return locals()
     body = (phero(root, [("Services", "visa.html"), ("Umrah and Saudi visas", "visa.html")], "Visa services", "Your Umrah visa, <em>in 24 to 48 hours.</em>",
                   "Send your documents on WhatsApp. Deafa applies, books the first transport leg the rules require, and tells you when it is issued. No mahram details are needed.",
                   side='<div class="pport" aria-hidden="true"><div class="pport-book"><div class="pport-cover"><i></i><b>PASSPORT</b></div><div class="pport-page"><span class="pport-k">Umrah e-visa</span><span class="pport-l"></span><span class="pport-l s"></span><span class="pport-l"></span><span class="pport-stamp">APPROVED<small>24–48 h</small></span></div></div></div>',
@@ -499,7 +511,7 @@ def flipdocs(include_res=False):
 
 
 # ================================================================== TRANSPORT
-def transport():
+def transport(parts=False):
     root = ""
     rate_rows = "".join(f'<tr><th scope="row">{n}</th>' + "".join(f'<td class="num">{v:,}</td>' for v in r) + "</tr>" for _, n, r in x3d.TRANSFERS)
     table = f"""<div class="cmp-scroll reveal" tabindex="0" role="region" aria-label="Transport rates"><table class="cmp cmp--price"><thead><tr><td></td><th scope="col">Sedan<span>3–4</span></th><th scope="col">7-seater</th><th scope="col">GMC VIP<span>5–7</span></th><th scope="col">12-seater</th></tr></thead><tbody>{rate_rows}</tbody></table></div>
@@ -511,6 +523,8 @@ def transport():
           ("3-in-1 Makkah tour", ["The Kiswah factory", "The Two Holy Mosques museum", "Hudaibiya"])]
     zcards = "".join(f'<div class="zcard reveal" style="--i:{i}"><h3>{c}</h3><ol>{"".join(f"<li>{p}</li>" for p in ps)}</ol></div>' for i, (c, ps) in enumerate(zi))
     rmap = route_map()
+    if parts:
+        return locals()
     body = (phero(root, [("Services", "visa.html"), ("Transport and ziyarat", "transport.html")], "Transport in Saudi Arabia", "A car that waits for you.",
                   "Airport pick-ups, Makkah to Madinah, ziyarat and Taif, in a sedan, a 7-seater, a GMC or a 12-seater. You pay per vehicle, so a full car costs less each.",
                   side=rmap, facts=[("Jeddah Airport to Makkah", "From SAR 259"), ("Makkah to Madinah", "From SAR 379")])
@@ -532,7 +546,7 @@ def route_map():
 
 
 # ================================================================== CATERING
-def catering():
+def catering(parts=False):
     root = ""
     meals = ["breakfast", "lunch", "dinner"]
     data = {t: dict(zip(meals, PACKAGES[t]["menu"])) for t in TIER_ORDER}
@@ -554,6 +568,8 @@ def catering():
 <li><b>Buffet, three times a day</b><span>Breakfast, lunch and dinner, on the "with meals" price.</span></li>
 <li><b>Veg and non-veg</b><span>Every meal has both.</span></li>
 <li><b>Not on the road</b><span>No meals during transfers or at the border; bring snacks for the coach.</span></li></ul>"""
+    if parts:
+        return locals()
     body = (phero(root, [("Services", "visa.html"), ("Catering", "catering.html")], "Catering", "Food that tastes like home, <em>three times a day.</em>",
                   "Deafa's own Indian cooks prepare a halal buffet in Makkah and Madinah. Each tier has its own menu; choose with or without meals when you book.",
                   side='<div class="thali-stage thali-stage--hero" aria-hidden="true"><div class="plate"><i class="steam"></i><i class="steam s2"></i><div class="bowls">' + "".join(f'<i class="bowl" style="--i:{i};--x:{x};--y:{y};--f:{c}"></i>' for i, (x, y, c) in enumerate([(0, -24, "#a9471f"), (-24, -6, "#e0a83a"), (24, -6, "#6e8a3a"), (-15, 20, "#f6f1e3"), (15, 20, "#e9c79a"), (0, 0, "#f3d9a4")])) + '</div></div></div>',
@@ -591,9 +607,9 @@ def guides_index():
 def guide_shell(slug, eyebrow, h1, lede, content, toc):
     root = "../"
     n = [g for g in GUIDES if g[0] == slug][0]
-    others = "".join(f'<li><a href="{k}.html"><b>{t}</b><span class="small">{d}</span></a></li>' for k, t, d, _ in GUIDES if k != slug)[:]
+    others = "".join(f'<li><a href="{k}.html"><b>{t}</b><span class="small">{d}</span></a></li>' for k, t, d, _ in GUIDES if k != slug and k in ("how-to-perform-umrah", "dubai-to-makkah-by-road")) + '<li><a href="../ready.html"><b>Get ready</b><span class="small">Visa, documents, packing and the rites, in order</span></a></li>' 
     tocs = "".join(f'<li><a href="#{a}">{b}</a></li>' for a, b in toc)
-    body = (phero(root, [("Guides", "guides/"), (n[1], f"guides/{slug}.html")], eyebrow, h1, lede, facts=[("Reading time", n[3]), ("Reviewed by", f'Deafa guides {tbc()}')])
+    body = (phero(root, [("Get ready", "ready.html"), (n[1], f"guides/{slug}.html")], eyebrow, h1, lede, facts=[("Reading time", n[3]), ("Reviewed by", f'Deafa guides {tbc()}')])
             + f"""<div class="wrap guide"><aside class="guide-toc"><p class="eyebrow">On this page</p><ol>{tocs}</ol><div class="guide-progress" aria-hidden="true"><i></i></div></aside>
 <article class="guide-body">{content}</article></div>
 <section class="psec"><div class="wrap"><p class="eyebrow">More guides</p><ul class="more-guides">{others}</ul></div></section>"""
@@ -622,7 +638,7 @@ def g_umrah():
                        content, [(a, h.split(". ", 1)[1].split(":")[0]) for a, h, _ in steps])
 
 
-def g_road():
+def g_road(parts=False):
     hours = [("0", "Wed 8:00 · Sharjah", "Board. Dubai pick-up at 9:00. Bags under the coach, a small bag with you."),
              ("4", "Al Ghuwaifat border", "Out of the UAE, into Saudi Arabia. Passports and fingerprints; it can take one to three hours."),
              ("10", "Evening · desert road", "Prayer and food stops at service stations. Food on the road is not included: bring snacks and water."),
@@ -634,17 +650,21 @@ def g_road():
 <section id="ride" class="gsec"><h2 class="h3 gh">Ride along</h2><p>Press <b>Ride the coach</b> and the camera sits behind it all the way.</p></section>
 {x3d.route("en", sid="ride-3d")}
 <section id="tips" class="gsec"><h2 class="h3 gh">Tips from people who have done it</h2><ul class="docs"><li><b>Wear ihram later</b><span>Travel in normal clothes; the coach stops at the Meeqat to change.</span></li><li><b>Keep documents on you</b><span>Passport and Emirates ID in a pouch, not in the bag under the coach.</span></li><li><b>Power</b><span>A power bank; sockets on the coach are not guaranteed {tbc()}.</span></li><li><b>Older parents</b><span>Ask for seats near the front, and think about the flight instead.</span></li></ul></section>"""
+    if parts:
+        return locals()
     return guide_shell("dubai-to-makkah-by-road", "Guide · By coach", "Dubai to Makkah by road.", "What the 26-hour coach journey is really like, from the Sharjah pick-up to the Makkah check-in.",
                        content, [("timeline", "Hour by hour"), ("ride", "Ride along"), ("tips", "Tips")])
 
 
-def g_bvf():
+def g_bvf(parts=False):
     rows = [("Price, from", f"AED {aed(FROM_BUS)}", f"AED {aed(FROM_AIR)}"), ("Door to hotel", "About 26 hours", "About 7 hours"), ("Days away", "11", "9"), ("Leaves", "Wednesday", "Thursday"),
             ("Best for", "Families with time, the best price", "Elderly parents, short leave"), ("Ihram", "At Qarn al-Manazil, coach stops", "Before boarding")]
     tab = '<div class="cmp-scroll" tabindex="0" role="region" aria-label="Coach and flight compared"><table class="cmp"><thead><tr><td></td><th scope="col">Coach</th><th scope="col">Flight</th></tr></thead><tbody>' + "".join(f'<tr><th scope="row">{a}</th><td>{b}</td><td>{c}</td></tr>' for a, b, c in rows) + "</tbody></table></div>"
     content = f"""<section id="race" class="gsec"><h2 class="h3 gh">Watch them race</h2><p>Both leave the UAE at the same time. Press play.</p></section>{x3d.route("en", sid="race-3d")}
 <section id="table" class="gsec"><h2 class="h3 gh">Side by side</h2>{tab}</section>
 <section id="choose" class="gsec"><h2 class="h3 gh">How to choose</h2><p>If the price matters most and you have the days, take the coach: it costs less than half and many families enjoy the journey together. If anyone travelling is elderly, unwell or short on leave, fly: you save two days and arrive rested for Tawaf.</p></section>"""
+    if parts:
+        return locals()
     return guide_shell("bus-vs-flight", "Guide · Coach or flight", "Coach or flight?", "The coach costs less than half. The flight saves two days. Here is how to choose.",
                        content, [("race", "The race"), ("table", "Side by side"), ("choose", "How to choose")])
 
@@ -666,7 +686,7 @@ PACK = [
 ]
 
 
-def g_pack():
+def g_pack(parts=False):
     groups = ""
     n = 0
     for gi, (g, items) in enumerate(PACK):
@@ -677,6 +697,8 @@ def g_pack():
         groups += f'<section id="p{gi}" class="gsec pgroup"><h2 class="h3 gh">{g}</h2><ul class="pack">{li}</ul></section>'
     bag = f"""<div class="bag" data-bag aria-hidden="true"><div class="bag-body"><div class="bag-fill" data-bag-fill></div><div class="bag-handle"></div><div class="bag-zip"></div></div><p class="bag-n"><b class="num" data-bag-n>0</b>/<span class="num">{n}</span> packed</p></div>"""
     content = f'<div class="pack-wrap">{bag}<div>{groups}<p class="small">Your ticks are saved on this phone only. <button type="button" class="linkbtn" data-pack-reset>Start again</button></p></div></div>'
+    if parts:
+        return locals()
     return guide_shell("packing-checklist", "Guide · Packing", "Packing checklist.", "Tick as you pack. The bag fills up as you go, and your ticks stay on this phone.",
                        content, [(f"p{i}", g) for i, (g, _) in enumerate(PACK)])
 
@@ -702,7 +724,7 @@ def offices_map():
     return f'<figure class="omap reveal"><svg viewBox="0 0 640 520" role="img" aria-label="Deafa offices in Dubai, Ras Al Khaimah, Makkah and Madinah"><rect width="640" height="520" class="om-sea"/><path d="{d}" class="om-land"/>{arcs}{pins}</svg></figure>'
 
 
-def about():
+def about(parts=False):
     root = ""
     stats = [("20", "+", "years in hospitality and Umrah"), ("9", "", "hotels Deafa runs itself"), ("4", "", "offices, two in the UAE, two in Saudi"), ("3", "", "fresh meals a day from our own kitchens")]
     st = "".join(f'<div class="stat reveal" style="--i:{i}"><b class="num" data-count="{a}">{a}</b><span class="num">{b}</span><p>{c}</p></div>' for i, (a, b, c) in enumerate(stats))
@@ -710,6 +732,8 @@ def about():
                 ("A coordinator with every group", "Someone from Deafa travels with you and is in the lobby when you need them."), ("Clear written terms", "What is included, what is not, and what happens if plans change.")]
     pr = "".join(f'<li class="promise reveal" style="--i:{i}"><span class="num">0{i + 1}</span><b>{a}</b><p>{b}</p></li>' for i, (a, b) in enumerate(promises))
     photos = f'<div class="mosaic reveal"><img src="{root}img/group-hotel-ihram.webp" alt="Pilgrims in ihram in a Deafa hotel lobby" loading="lazy"><img src="{root}img/group-airport-1-640.webp" alt="A Deafa group at the airport" loading="lazy"><img src="{root}img/room-quad.webp" alt="A quad room in a Deafa hotel" loading="lazy"></div><p class="data-note">Photos: Deafa, from deafagroup.com.</p>'
+    if parts:
+        return locals()
     body = (phero(root, [("About", "about.html")], "About Deafa", "We started with hotels. <em>Then we brought the pilgrims.</em>",
                   "Deafa Tourism began in hospitality more than twenty years ago, running hotels near the Haram. Today it takes pilgrims from every emirate to Makkah and Madinah by coach and by air, and arranges Hajj with Rahat Group.",
                   side=f'<figure class="phero-photo"><img src="{root}img/group-airport-garlands.webp" alt="A Deafa group at the airport with garlands" fetchpriority="high"><figcaption>Photo: Deafa</figcaption></figure>')
@@ -722,7 +746,7 @@ def about():
 
 
 # ================================================================== CONTACT
-def contact():
+def contact(parts=False):
     root = ""
     offices = [("Dubai · head office", "033, Umm Hurair, Dubai, UAE", "Sat to Thu, 9:00 to 21:00"), ("Ras Al Khaimah", "RAKEZ, Al Nakheel, RAK, UAE", "Sat to Thu, 9:00 to 18:00"),
                ("Makkah", "Ajyad Sud Street, Anwar Al Deafah Hotel, 2nd floor", "Every day, around the clock"), ("Madinah", "Qurban Mall, Awali, 4th floor", "Every day")]
@@ -741,6 +765,8 @@ def contact():
 </form>"""
     bank = f"""<div class="bank reveal"><div><h3 class="h3">Pay only into Deafa Tourism FZ-LLC</h3><p>Bank details appear here, and on your booking confirmation, once Deafa supplies them. If anyone sends you different account details by message, call the Dubai office before you pay.</p></div>
 <dl class="bank-dl"><div><dt>Account name</dt><dd>Deafa Tourism FZ-LLC</dd></div><div><dt>Bank</dt><dd>{tbc("Placeholder")}</dd></div><div><dt>IBAN</dt><dd>{tbc("Placeholder")}</dd></div></dl></div>"""
+    if parts:
+        return locals()
     body = (phero(root, [("Contact", "contact.html")], "Contact", "Talk to a person.", "WhatsApp is fastest. Write your message below and it opens in WhatsApp, ready to send. Or visit an office.",
                   facts=[("WhatsApp", f'<a href="https://wa.me/{WA}">{TEL_SHOWN}</a> · placeholder'), ("Phone", f'<a href="tel:{TEL}">{TEL_SHOWN}</a> · placeholder')])
             + sec("write", 1, "Write to us", "Pick a topic. <em>We draft the message.</em>", body=comp)
@@ -774,7 +800,7 @@ FAQ_MORE = {
 }
 
 
-def faq_page():
+def faq_page(parts=False):
     root = ""
     groups = {"Before you go": [(q, a) for q, a in T["faq"]]}
     groups.update(FAQ_MORE)
@@ -785,6 +811,8 @@ def faq_page():
             n += 1
             a = a.replace(" TBC", " " + tbc())
             items += f'<details data-g="{i}"><summary><span class="q-n num">{n:02d}</span><span class="q">{q}</span></summary><div class="a">{a}</div></details>'
+    if parts:
+        return locals()
     body = (phero(root, [("About", "about.html"), ("Questions and answers", "faq.html")], "Questions and answers", "Ask anything.", "Type a word, or pick a topic. If your question is not here, ask on WhatsApp and we will add it.")
             + f"""<section class="psec psec--flush" aria-label="Questions"><div class="wrap faqx">
   <div class="faqx-ctl"><label class="faqx-search"><span class="sr-only">Search questions</span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8"/></svg><input type="search" placeholder="Try: visa, food, ihram" data-fq-search></label>
@@ -826,3 +854,309 @@ def write_all():
     for p, h in out.items():
         (S / p).write_text(h)
     return list(out)
+
+
+# ====================================================================================
+# v6: our own structure. Deafa's site is organised like their back office (packages,
+# services, hotels, bank accounts). A pilgrim thinks in steps: plan it, pick a date,
+# get ready, know what the days are like, trust who takes you. Five pages, one each.
+# ====================================================================================
+NAV6 = [
+    ("Plan your Umrah", "plan.html", "Six choices, one price"),
+    ("Dates", "dates.html", "Coach Wednesdays, flights Thursdays, Ramadan"),
+    ("Get ready", "ready.html", "Visa, documents, packing, the rites"),
+    ("Your days there", "stay.html", "Hotels, food, cars and ziyarat"),
+    ("Why Deafa", "why.html", "Promises, offices, questions, paying safely"),
+]
+DEEP = [("How to perform Umrah", "guides/how-to-perform-umrah.html"), ("Dubai to Makkah by road", "guides/dubai-to-makkah-by-road.html")]
+
+
+def header6(root, here=""):
+    desk = "".join(f'<a class="nav-a" href="{root}{h}"{" aria-current=page" if h == here else ""}>{n}</a>' for n, h, _ in NAV6)
+    mob = "".join(f'<li><a href="{root}{h}"{" aria-current=page" if h == here else ""}><span><small class="num">0{i + 1}</small>{n}</span><small>{d}</small></a></li>' for i, (n, h, d) in enumerate(NAV6))
+    langs = f'<li><a lang="en" href="{root}" aria-current="true">English <span>EN</span></a></li><li><a lang="ar" dir="rtl" href="{root}ar/">العربية <span>AR · home</span></a></li>'
+    for code, nm in (("ur", "اردو"), ("ml", "മലയാളം"), ("ta", "தமிழ்")):
+        langs += f'<li><button type="button" lang="{code}" disabled>{nm} <span>{code.upper()} · planned</span></button></li>'
+    return f"""<header class="hdr hdr--site">
+  <div class="wrap">
+    <a class="logo" href="{root or './'}" aria-label="Deafa International, home"><img src="{root}img/logo-navy-640.webp" width="640" height="129" alt="Deafa International"></a>
+    <nav class="nav nav--site nav--steps" aria-label="Main">{desk}</nav>
+    <div class="hdr-actions">
+      <div class="lang"><button type="button" aria-haspopup="true" aria-expanded="false"><svg aria-hidden="true"><use href="#i-globe"/></svg><span class="sr-only">{T['lang_label']}: </span><span>EN</span></button><ul>{langs}</ul></div>
+      {B.btn_wa(T, T['wa'], 'Assalamu alaikum. I would like help planning my Umrah.', 'btn btn--wa btn--sm hdr-wa')}
+      <button type="button" class="burger" aria-expanded="false" aria-controls="mnav"><span class="sr-only">Menu</span><i></i><i></i></button>
+    </div>
+  </div>
+  <div class="mnav mnav--steps" id="mnav" hidden><div class="wrap"><ul>{mob}</ul>
+    <div class="mnav-cta">{B.btn_wa(T, T['wa'], 'Assalamu alaikum. I would like help planning my Umrah.')}{B.btn_call(T, T['call_long'])}</div></div></div>
+</header>"""
+
+
+def footer6(root):
+    steps = "".join(f'<li><a href="{root}{h}"><span class="num">0{i + 1}</span> {n}</a></li>' for i, (n, h, _) in enumerate(NAV6))
+    pk = "".join(f'<li><a href="{root}packages/{t}-bus.html">{TIER_NAME[t]} by coach</a></li>' for t in TIER_ORDER) + f'<li><a href="{root}packages/air.html">Umrah by air</a></li>'
+    deep = "".join(f'<li><a href="{root}{h}">{n}</a></li>' for n, h in DEEP)
+    legal = " · ".join(f'<a href="{root}legal/{k}.html">{n}</a>' for k, n in LEGAL)
+    return f"""<footer class="ftr ftr--site">
+  <div class="wrap">
+    <div class="f-brand"><img src="{root}img/logo-white-640.webp" width="640" height="129" alt="Deafa International" loading="lazy"><p>{T['f_addr']}</p>
+      <p><a href="tel:{TEL}" dir="ltr">{TEL_SHOWN}</a> {T['ph_suffix']}<br><a href="https://wa.me/{WA}">WhatsApp</a> {T['ph_suffix']}</p></div>
+    <div class="f-cols f-cols--3">
+      <div><h2 class="ft-h">Your Umrah, step by step</h2><ul class="f-steps">{steps}</ul></div>
+      <div><h2 class="ft-h">Every package</h2><ul>{pk}</ul></div>
+      <div><h2 class="ft-h">Read before you go</h2><ul>{deep}</ul></div>
+    </div>
+    <p class="f-legal">{legal}</p>
+    <p class="f-word" aria-hidden="true">Deafa</p>
+    <p class="label">{T['f_label']}</p>
+  </div>
+</footer>"""
+
+
+# the old copied-structure pages point here, so links and bookmarks keep working
+REDIRECTS = {
+    "packages/index.html": "plan.html", "packages/family.html": "plan.html#who", "packages/ramadan.html": "dates.html#ramadan",
+    "departures.html": "dates.html", "hotels.html": "stay.html#walk", "visa.html": "ready.html#visa", "transport.html": "stay.html#cars",
+    "catering.html": "stay.html#food", "guides/index.html": "ready.html", "guides/bus-vs-flight.html": "plan.html#travel",
+    "guides/documents-required.html": "ready.html#documents", "guides/packing-checklist.html": "ready.html#pack",
+    "about.html": "why.html", "contact.html": "why.html#talk", "faq.html": "why.html#questions",
+}
+
+
+def redirect(path, to):
+    root = "../" * path.count("/")
+    return f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Moved | BUILDBOX concept for Deafa</title><meta http-equiv="refresh" content="0; url={root}{to}"><link rel="canonical" href="{root}{to}"></head><body><p>This page moved to <a href="{root}{to}">{to}</a>.</p></body></html>'
+
+
+def stepnav(here):
+    """Prev / next between the five steps, at the foot of each step page."""
+    i = [h for _, h, _ in NAV6].index(here)
+    prev = NAV6[i - 1] if i else None
+    nxt = NAV6[i + 1] if i + 1 < len(NAV6) else None
+    a = f'<a class="sn sn--prev" href="{prev[1]}"><small>Back · 0{i}</small><b>{prev[0]}</b></a>' if prev else "<span></span>"
+    b = f'<a class="sn sn--next" href="{nxt[1]}"><small>Next · 0{i + 2}</small><b>{nxt[0]}</b></a>' if nxt else f'<a class="sn sn--next" href="{wa("Assalamu alaikum. I am ready to book my Umrah.")}"><small>Ready?</small><b>Book on WhatsApp</b></a>'
+    dots = "".join(f'<a href="{h}" class="{"on" if h == here else ""}" aria-label="{n}"{" aria-current=page" if h == here else ""}></a>' for n, h, _ in NAV6)
+    return f'<nav class="stepnav" aria-label="Steps"><div class="wrap"><div class="sn-dots">{dots}</div><div class="sn-row">{a}{b}</div></div></nav>'
+
+
+def page6(path, title, desc, body, here=None):
+    import re
+    root = "../" * path.count("/")
+    h1 = re.search(r'<h1.*?</h1>', body, re.S)
+    ital = f'<link rel="preload" href="{root}fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>' if h1 and "<em>" in h1.group(0) else ""
+    return "\n".join([B.head(T, root, title=f"{title} | BUILDBOX concept for Deafa", desc=f"BUILDBOX concept for Deafa. Not a live site. {desc}", extra_preload=ital),
+                      header6(root, here if here is not None else path), body, footer6(root), B.dock(T),
+                      f'<script src="{root}assets/app.js?v={B.VER}" defer></script>\n</body>\n</html>'])
+
+
+def shero(num, eyebrow, h1, lede, side="", facts=None, ctas=""):
+    """Step-page hero: a big step number instead of breadcrumbs, because the five pages are a sequence."""
+    fx = '<dl class="keyfacts">' + "".join(f'<div><dt>{a}</dt><dd class="num">{b}</dd></div>' for a, b in facts) + "</dl>" if facts else ""
+    return f"""<header class="phero shero">
+  <div class="wrap phero-in{' phero-in--side' if side else ''}">
+    <div class="phero-copy">
+      <p class="shero-n" aria-hidden="true"><span class="num">0{num}</span><i></i><span class="num">05</span></p>
+      <p class="eyebrow">{eyebrow}</p>
+      <h1 class="h1 h1--page">{h1}</h1>
+      <p class="lede">{lede}</p>
+      {fx}
+      {f'<div class="ctas">{ctas}</div>' if ctas else ''}
+    </div>
+    {f'<div class="phero-side">{side}</div>' if side else ''}
+  </div>
+</header>"""
+
+
+def chapter(sid, n, total, kicker, h2, lede, body="", cls=""):
+    return f"""<section id="{sid}" class="psec chap {cls}" aria-labelledby="h-{sid}">
+  <div class="wrap">
+    <div class="chap-head reveal"><p class="chap-n"><b class="num">{n}</b><span>of {total}</span></p><div><p class="eyebrow">{kicker}</p><h2 class="h2" id="h-{sid}">{h2}</h2>{f'<p class="lede">{lede}</p>' if lede else ''}</div></div>
+    {body}
+  </div>
+</section>"""
+
+
+# ------------------------------------------------------------------ 01 PLAN
+def plan():
+    hub = packages_hub(parts=True)
+    presets = [("me", "Just me", 1, 0, 0), ("couple", "A couple", 2, 0, 0), ("family", "Family with children", 2, 2, 1), ("parents", "With older parents", 4, 0, 0), ("group", "A group of 10+", 10, 0, 0)]
+    pb = "".join(f'<button type="button" data-preset="{k}" data-ad="{a}" data-ch="{c}" data-in="{i}" aria-pressed="{str(k == "couple").lower()}">{n}</button>' for k, n, a, c, i in presets)
+    who = f"""<div class="who reveal" data-who>
+  <div class="fam-stage who-stage" aria-hidden="true"><div class="fam-people" data-who-people></div><p class="who-say" data-who-say></p></div>
+  <div class="who-ctl">
+    <div class="chips" role="group" aria-label="Who is going">{pb}</div>
+    <div class="who-steps">
+      <div class="field"><span id="w-ad">Adults, and children over 12</span><div class="stepper" role="group" aria-labelledby="w-ad"><button type="button" data-w="ad" data-d="-1" aria-label="Fewer">−</button><output data-wo="ad">2</output><button type="button" data-w="ad" data-d="1" aria-label="More">+</button></div></div>
+      <div class="field"><span id="w-ch">Children 2 to 12</span><div class="stepper" role="group" aria-labelledby="w-ch"><button type="button" data-w="ch" data-d="-1" aria-label="Fewer">−</button><output data-wo="ch">0</output><button type="button" data-w="ch" data-d="1" aria-label="More">+</button></div></div>
+      <div class="field"><span id="w-in">Infants under 2</span><div class="stepper" role="group" aria-labelledby="w-in"><button type="button" data-w="in" data-d="-1" aria-label="Fewer">−</button><output data-wo="in">0</output><button type="button" data-w="in" data-d="1" aria-label="More">+</button></div></div>
+    </div>
+    <p class="who-tip" data-who-tip></p>
+  </div>
+</div>"""
+    travel = f"""<div class="choose2 reveal">
+  <button type="button" data-mode="bus" aria-pressed="true" class="pick-card"><svg aria-hidden="true"><use href="#i-bus"/></svg><b>By coach</b><span>Every Wednesday from Sharjah and Dubai. About 26 hours on the road, the Meeqat on the way.</span><span class="pc-row"><small>From</small> <b class="num">AED {aed(FROM_BUS)}</b></span><span class="pc-row"><small>Away</small> <b>11 days</b></span></button>
+  <button type="button" data-mode="air" aria-pressed="false" class="pick-card"><svg aria-hidden="true"><use href="#i-plane"/></svg><b>By air</b><span>Every Thursday. About 7 hours from home to hotel, two days saved. Easiest for older parents.</span><span class="pc-row"><small>From</small> <b class="num">AED {aed(FROM_AIR)}</b></span><span class="pc-row"><small>Away</small> <b>9 days</b></span></button>
+</div>"""
+    meals = f"""<div class="choose2 reveal" data-meals-pick>
+  <button type="button" data-meal="food" aria-pressed="true" class="pick-card"><span class="mini-plate" aria-hidden="true"><i style="--f:#a9471f"></i><i style="--f:#e0a83a"></i><i style="--f:#6e8a3a"></i><i style="--f:#f6f1e3"></i></span><b>Three meals a day</b><span>Indian buffet, breakfast, lunch and dinner, from Deafa's own kitchens. One less thing to think about.</span><span class="pc-row"><small>Adds about</small> <b class="num">AED 100</b></span></button>
+  <button type="button" data-meal="nofood" aria-pressed="false" class="pick-card"><span class="mini-plate mini-plate--empty" aria-hidden="true"></span><b>I'll eat out</b><span>Makkah and Madinah are full of restaurants around the Haram. Pay as you go.</span><span class="pc-row"><small>Saves about</small> <b class="num">AED 100</b></span></button>
+</div><p class="small" style="margin-top:12px"><a href="stay.html#food">See every menu</a></p>"""
+    deps = [d for d, m in departures(16)]
+    summary = hub["calc"].replace('<form class="calc reveal"', '<form class="calc calc--plan reveal"').replace(
+        '<div class="calc-out">',
+        '<div class="calc-out"><label class="field" style="margin:0"><span>Departure</span><select name="date" data-plan-date>' +
+        "".join(f'<option value="{d.isoformat()}" data-m="{m}">{d.strftime("%a %-d %b")} · {"coach" if m == "bus" else "flight"}</option>' for d, m in departures(16)) + "</select></label>")
+    tripbar = f"""<aside class="tripbar" data-tripbar aria-label="Your trip so far"><div class="wrap tb-in">
+  <span class="tb-k">Your trip</span>
+  <a href="#who" class="tb-i"><small>Who</small><b data-tb="who">2 adults</b></a>
+  <a href="#travel" class="tb-i"><small>Travel</small><b data-tb="mode">Coach</b></a>
+  <a href="#walk" class="tb-i"><small>Hotel</small><b data-tb="tier">Silver</b></a>
+  <a href="#rooms" class="tb-i"><small>Room</small><b data-tb="room">Quad</b></a>
+  <a href="#meals" class="tb-i"><small>Meals</small><b data-tb="meals">3 a day</b></a>
+  <a href="#total" class="tb-i tb-tot"><small>Estimate</small><b class="num" data-tb="total">…</b></a>
+</div></aside>"""
+    specials = """<div class="specials reveal">
+  <a class="special" href="dates.html#ramadan"><span class="eyebrow">Ramadan 2027</span><b>Thinking of the last ten nights?</b><span>Four Ramadan groups, suhoor and iftar included. Pick your nights on the Dates page.</span><span class="card-go">Pick your nights <svg aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+  <a class="special special--night" href="#who" data-preset-link="family"><span class="eyebrow">Family by air</span><b>Private rooms and your own car.</b><span>5, 8 or 10 days by air, private transfers, from AED 2,999 a person. Ask for a family quote from the last step.</span><span class="card-go">Start with the family <svg aria-hidden="true"><use href="#i-arrow"/></svg></span></a>
+</div>"""
+    side = """<ol class="plan-steps" aria-label="The six choices">
+<li><a href="#who"><span class="num">1</span>Who is going</a></li><li><a href="#travel"><span class="num">2</span>Coach or flight</a></li><li><a href="#walk"><span class="num">3</span>How close to the Haram</a></li>
+<li><a href="#rooms"><span class="num">4</span>Your room</a></li><li><a href="#meals"><span class="num">5</span>Meals</a></li><li><a href="#total"><span class="num">6</span>Your price and date</a></li></ol>"""
+    body = (shero(1, "Plan your Umrah", "Six choices. <em>One honest price.</em>",
+                  "Instead of comparing four packages and two price tables, make six small choices. Each one shows you what it changes, in 3D where it helps, and the price follows you down the page.",
+                  side=side, ctas='<a class="btn" href="#who">Start planning</a>')
+            + tripbar
+            + chapter("who", 1, 6, "Who is going", "First, <em>who's coming?</em>", "Pick a starting point, then adjust. We use this for rooms, the car and the price.", who)
+            + chapter("travel", 2, 6, "Coach or flight", "The road, <em>or the sky?</em>", "The coach costs less than half. The flight saves two days. Choose one; the race below shows the difference, and the whole site follows your choice.", travel)
+            + x3d.route("en", sid="race")
+            + chapter("walk", 3, 6, "How close to the Haram", "Five prayers a day. <em>How far do you want to walk?</em>", "Each tier is a set of hotels at a distance. Pick one in the city below and watch the walk.", "")
+            + x3d.drone("en", start="silver", sid="walk-3d")
+            + chapter("rooms", 4, 6, "Your room", "Who do you share with?", "Four beds shared with three other pilgrims, or a room for just your family. Step into each one.", "")
+            + x3d.room("en", tier="silver", mode="bus", start="quad", sid="room-3d")
+            + chapter("meals", 5, 6, "Meals", "Three meals a day, <em>or eat out?</em>", "", meals)
+            + chapter("total", 6, 6, "Your price and date", "Your Umrah, <em>priced.</em>", "Everything you picked above is already set here. Change anything, pick a date and send it to Deafa on WhatsApp. Nothing is charged.", summary + specials)
+            + stepnav("plan.html"))
+    return page6("plan.html", "Plan your Umrah", "Plan your Umrah in six choices.", f'<main id="main" class="page-plan">{body}</main>')
+
+
+# ------------------------------------------------------------------ 02 DATES
+def dates6():
+    d = departures_page(parts=True)
+    r = ramadan(parts=True)
+    body = (shero(2, "Dates", "A coach every Wednesday. <em>A flight every Thursday.</em>",
+                  "Hold a seat on WhatsApp and pay the deposit when Deafa confirms. Coaches leave Sharjah at 8:00 and Dubai at 9:00.", side=d["count"] + d["toggle"])
+            + f'<section class="psec psec--flush" aria-label="Coach or plane"><div class="wrap">{vehicles.vignette(T)}</div></section>'
+            + chapter("list", 1, 3, "The next three months", "Every departure, <em>and the day you're home.</em>", "Seat counts are a placeholder until Deafa's booking system can feed them.", d["lst"] + '<p class="data-note">Weekly pattern from deafagroup.com. Ramadan, Eid and Hajj season change the schedule; Deafa confirms every date.</p>')
+            + B.cal(T).replace('<section', '<section data-chap="2"', 1)
+            + f'<div class="rmd-band">{chapter("ramadan", 3, 3, "Ramadan 2027", "Ramadan in Makkah. <em>Choose your nights.</em>", "Four groups, by coach or air, suhoor and iftar included if you want. Dates and prices are not published yet and these fill first, so register now.", r["nights"], cls="psec--night")}</div>'
+            + stepnav("dates.html"))
+    return page6("dates.html", "Umrah dates from the UAE", "Every coach and flight date, and Ramadan 2027.", f'<main id="main" class="page-dep">{body}</main>')
+
+
+# ------------------------------------------------------------------ 03 GET READY
+def ready():
+    v = visa(parts=True)
+    pk = g_pack(parts=True)
+    # the packing list without its own guide chrome
+    pack_groups = ""
+    n = 0
+    for gi, (g, items) in enumerate(PACK):
+        li = ""
+        for it in items:
+            li += f'<li><label><input type="checkbox" data-pack="{n}"><span>{it}</span></label></li>'
+            n += 1
+        pack_groups += f'<div class="pgroup"><h3 class="h3">{g}</h3><ul class="pack">{li}</ul></div>'
+    bag = f"""<div class="bag" data-bag aria-hidden="true"><div class="bag-body"><div class="bag-fill" data-bag-fill></div><div class="bag-handle"></div><div class="bag-zip"></div></div><p class="bag-n"><b class="num" data-bag-n>0</b>/<span class="num">{n}</span> packed</p></div>"""
+    pack = f'<div class="pack-wrap reveal">{bag}<div class="pack-cols">{pack_groups}<p class="small">Your ticks stay on this phone only. <button type="button" class="linkbtn" data-pack-reset>Start again</button></p></div></div>'
+    when = """<div class="when reveal" data-when>
+  <label class="field"><span>When do you travel?</span><input type="date" data-when-date></label>
+  <p class="when-say" data-when-say>Pick your date and each step below shows its own deadline.</p>
+</div>"""
+    stops = [("documents", "8 weeks before", "Check your passport"), ("vaccine", "4 weeks before", "Book the vaccine"), ("visa", "2 weeks before", "Send documents, get the visa"), ("pack", "1 week before", "Pack"), ("rites", "The week you go", "Learn Tawaf and Sa'i")]
+    rail = '<ol class="prep-rail" aria-label="Timeline">' + "".join(f'<li><a href="#{a}" data-rail="{a}"><small data-due="{a}">{b}</small><b>{c}</b></a></li>' for a, b, c in stops) + "</ol>"
+    vaccine = f"""<div class="vax reveal"><div class="vax-art" aria-hidden="true"><i></i></div><div><h3 class="h3">Meningitis ACYW, at least 10 days before you arrive</h3><p>Saudi Arabia requires it for every pilgrim. Any UAE clinic can give it; ask for the certificate and keep it with your passport. Some clinics need an appointment, so book a few weeks ahead.</p><p class="small">Other vaccines and health advice: ask your doctor. {tbc("Deafa to confirm wording")}</p></div></div>"""
+    rites = f"""<div class="reveal">{x3d.rites()}</div><p class="small" style="margin-top:14px">The full step-by-step, from ihram to the haircut: <a href="guides/how-to-perform-umrah.html">How to perform Umrah</a>. Going by coach? <a href="guides/dubai-to-makkah-by-road.html">What 26 hours on the road are like</a>.</p>"""
+    body = (shero(3, "Get ready", "Everything to do, <em>in the order to do it.</em>",
+                  "Most delays come from a passport that expires too soon or a vaccine done too late. Put in your travel date and every step below gets its own deadline.",
+                  side=when + rail)
+            + chapter("documents", 1, 5, "8 weeks before", "Four documents. <em>Tap each card.</em>", "Flip a card to see what a good one looks like, and tick it when it's ready. Flying? Your residence visa must be valid for 3 more months.", v["docs"])
+            + chapter("vaccine", 2, 5, "4 weeks before", "The one thing you can't do late.", "", vaccine)
+            + chapter("visa", 3, 5, "2 weeks before", "Your visa, <em>in 24 to 48 hours.</em>", "Send your documents on WhatsApp. Deafa applies and books the first transport leg the rules require. No mahram details are needed.", v["picker"] + v["steps"] + '<h3 class="h3" style="margin-top:40px">Keep these rules and there is nothing to pay</h3>' + v["rules"] + v["ftab"])
+            + chapter("pack", 4, 5, "1 week before", "Pack. <em>Watch the bag fill.</em>", "", pack)
+            + chapter("rites", 5, 5, "The week you go", "Walk Tawaf and Sa'i <em>before you're there.</em>", "Seven rounds of the Kaaba, then seven walks between Safa and Marwa. Walk each one here and read what to do at every point.", rites)
+            + stepnav("ready.html"))
+    return page6("ready.html", "Get ready for Umrah", "Documents, vaccine, visa, packing and the rites, in order.", f'<main id="main" class="page-ready">{body}</main>')
+
+
+# ------------------------------------------------------------------ 04 YOUR DAYS THERE
+def stay6():
+    h = hotels_page(parts=True)
+    c = catering(parts=True)
+    t = transport(parts=True)
+    day = [("04:30", "Fajr", "walk"), ("07:30", "Breakfast", "food"), ("10:00", "Ziyarat by car", "cars"), ("13:00", "Dhuhr, then lunch", "food"), ("20:30", "Isha, then dinner", "food"), ("Day 7", "On to Madinah", "madinah")]
+    clock = '<ol class="dayline" aria-label="A day in Makkah">' + "".join(f'<li><a href="#{a}"><span class="num">{t_}</span><b>{n}</b></a></li>' for t_, n, a in day) + "</ol>"
+    madinah = f"""<div class="mad reveal">
+  <div><h3 class="h3">Two nights near Masjid an-Nabawi</h3><p>On day 7 the group moves to Madinah. Your hotel there is named when your booking is confirmed; Deafa runs Taiba Al Diyafah, about 1.2 km away, and Abraj Al Deafa with a shuttle.</p>
+  <ul class="docs"><li><b>Rawdah</b><span>Your guide helps you apply for a slot on the Nusuk app. Slots are limited.</span></li><li><b>Ziyarat</b><span>Quba, Uhud, Qiblatain and the Seven Mosques, with your guide.</span></li></ul></div>
+  {ph("Masjid an-Nabawi at dusk, from Deafa's Madinah team", "4/3")}
+</div>"""
+    body = (shero(4, "Your days there", "A day in Makkah, <em>hour by hour.</em>",
+                  "What you'll actually do between prayers: the walk to the Haram, what's on the plate, the car that takes you to ziyarat, and the move to Madinah.",
+                  side=f'<figure class="phero-photo"><img src="img/hotel-waref-lobby.webp" alt="The lobby of Waref Al Deafah, Makkah" fetchpriority="high"><figcaption>Waref Al Deafah. Photo: Deafa</figcaption></figure>' + clock)
+            + chapter("walk", 1, 5, "04:30 · Fajr", "The walk, <em>from your door to the Haram.</em>", "Deafa runs nine hotels itself, so the room you're shown is the room you get. Tap a hotel to see what five prayers a day add up to.", h["dmap"])
+            + x3d.drone("en", start="bronze", sid="fly")
+            + chapter("hotels", 2, 5, "Where you sleep", "Every hotel you could stay in.", "Assigned by tier and availability, confirmed before you leave.", h["filt"] + f'<div class="hotels hotels--grid">{h["cards"]}</div>')
+            + chapter("food", 3, 5, "07:30 · 13:00 · 20:30", "Food that tastes like home, <em>three times a day.</em>", "Deafa's own Indian cooks, in Nusuk-approved kitchens. Pick a tier and a meal and the plate fills.", c["plate"] + c["facts"])
+            + chapter("cars", 4, 5, "10:00 · Ziyarat", "A car that waits for you.", "Ziyarat with the group is included. Want your own car, an airport pick-up or a day in Taif? Pick a vehicle, your group gets in, and the price splits between you.", x3d.fleet() + '<h3 class="h3" style="margin-top:40px">Every trip, every vehicle</h3>' + t["table"] + '<h3 class="h3" style="margin-top:40px">Small extras</h3>' + t["ex"] + '<h3 class="h3" style="margin-top:40px">Where ziyarat takes you</h3>' + f'<div class="zcards">{t["zcards"]}</div>')
+            + chapter("madinah", 5, 5, "Day 7", "On to Madinah.", "", madinah)
+            + stepnav("stay.html"))
+    return page6("stay.html", "Your days in Makkah and Madinah", "Hotels, food, cars and ziyarat on a Deafa Umrah.", f'<main id="main" class="page-stay">{body}</main>')
+
+
+# ------------------------------------------------------------------ 05 WHY DEAFA
+def why6():
+    a = about(parts=True)
+    c = contact(parts=True)
+    f = faq_page(parts=True)
+    faqx = f"""<div class="faqx">
+  <div class="faqx-ctl"><label class="faqx-search"><span class="sr-only">Search questions</span><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8"/></svg><input type="search" placeholder="Try: visa, food, ihram" data-fq-search></label>
+  <div class="chips" role="group" aria-label="Topics">{f['tabs']}</div><p class="small" data-fq-count aria-live="polite">{f['n']} questions</p></div>
+  <div class="faq" data-fq-list>{f['items']}</div>
+  <p class="faqx-none" data-fq-none hidden>Nothing matches. {wa_btn('Ask on WhatsApp', 'Assalamu alaikum. I have a question.', 'btn btn--wa btn--sm')}</p>
+</div>"""
+    offices = offices_map() + f'<div class="offices">{c["oc"]}</div>'
+    body = (shero(5, "Why Deafa", "We started with hotels. <em>Then we brought the pilgrims.</em>",
+                  "Deafa Tourism began in hospitality more than twenty years ago, running hotels near the Haram. Today it takes pilgrims from every emirate to Makkah and Madinah, and arranges Hajj with Rahat Group.",
+                  side=f'<figure class="phero-photo"><img src="img/group-airport-garlands.webp" alt="A Deafa group at the airport with garlands" fetchpriority="high"><figcaption>Photo: Deafa</figcaption></figure>')
+            + f'<section class="psec psec--flush" aria-label="Deafa in numbers"><div class="wrap"><div class="stats stats--about">{a["st"]}</div></div></section>'
+            + chapter("promises", 1, 5, "Four promises", "What you can hold us to.", "", f'<ol class="promises">{a["pr"]}</ol>' + a["photos"])
+            + chapter("where", 2, 5, "Where we are", "On both ends of the journey.", "Offices in Dubai and Ras Al Khaimah, and teams in Makkah and Madinah who speak Urdu, English and Arabic.", offices)
+            + chapter("questions", 3, 5, "Questions", "Ask anything.", "Type a word or pick a topic.", faqx)
+            + chapter("talk", 4, 5, "Talk to a person", "Pick a topic. <em>We draft the message.</em>", "", c["comp"])
+            + chapter("pay", 5, 5, "Paying safely", "Licensed, and you can check.", "", f'<div class="licence reveal"><div><b>Deafa Tourism FZ-LLC</b><p class="small">Licence numbers and the Saudi Ministry of Hajj and Umrah approval go here, with links to the official registers. {tbc("Placeholder")}</p></div></div>' + c["bank"])
+            + stepnav("why.html"))
+    return page6("why.html", "Why Deafa", "Promises, offices, questions and paying safely.", f'<main id="main">{body}</main>')
+
+
+def write_all6():
+    S = B.SITE
+    for d in ("packages", "guides", "legal"):
+        (S / d).mkdir(parents=True, exist_ok=True)
+    out = {"plan.html": plan(), "dates.html": dates6(), "ready.html": ready(), "stay.html": stay6(), "why.html": why6(),
+           "guides/how-to-perform-umrah.html": g_umrah(), "guides/dubai-to-makkah-by-road.html": g_road()}
+    for k, n in LEGAL:
+        out[f"legal/{k}.html"] = legal(k, n)
+    for p, h in out.items():
+        (S / p).write_text(h)
+    for p, to in REDIRECTS.items():
+        (S / p).write_text(redirect(p, to))
+    return list(out)
+
+
+def steps_strip():
+    """Home page: the whole site as five steps, so nobody has to learn Deafa's org chart."""
+    art = ["M10 40 L30 20 L50 34 L70 12", "M14 14h52v40H14zM14 26h52", "M20 50 L34 36 L44 44 L62 20", "M40 12a22 22 0 1 0 .1 0", "M20 46c6-18 34-18 40 0M30 26a10 10 0 1 0 20 0 10 10 0 1 0-20 0"]
+    cards = "".join(f'<li class="step5 reveal" style="--i:{i}"><a href="{h}"><span class="step5-n num">0{i + 1}</span><svg viewBox="0 0 80 64" aria-hidden="true"><path d="{art[i]}"/></svg><b>{n}</b><span class="small">{d}</span><span class="card-go">Go <svg aria-hidden="true"><use href="#i-arrow"/></svg></span></a></li>' for i, (n, h, d) in enumerate(NAV6))
+    return f"""<section class="steps5" aria-labelledby="h-steps5"><div class="wrap">
+  <div class="sec-head reveal"><p class="eyebrow">The whole site, in order</p><h2 class="h2" id="h-steps5">Your Umrah in <em>five steps.</em></h2><p class="lede">No menus of packages and services to decode. Start at one, finish at five, and you're ready to go.</p></div>
+  <ol class="steps5-list">{cards}</ol></div></section>"""

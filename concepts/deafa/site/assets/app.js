@@ -325,8 +325,12 @@
       for (let i = 0; i < show; i++) html += `<i class="bed${i < mine ? " you" : room === "sharing" ? " shared" : ""}${room === "double" ? " dbl" : ""}" style="--i:${i}"></i>`;
       if (beds.dataset.k !== room + mine) { beds.innerHTML = html; beds.dataset.k = room + mine; }
       $$("[data-o]", form).forEach(o => o.textContent = n[o.dataset.o]);
+      form.dispatchEvent(new CustomEvent("calc", { detail: { mode, tier, meals, room, ad: n.ad, inf: n.in, total, per, p } }));
+      if (form.dataset.own) return;
       $("[data-calc-wa]", form).href = wa(`Assalamu alaikum. I would like ${tier[0].toUpperCase() + tier.slice(1)} Umrah ${mode === "air" ? "by air" : "by coach"}, ${meals === "food" ? "with 3 meals" : "without meals"}, ${room} room.\nAdults: ${n.ad}${n.in ? `\nInfants: ${n.in}` : ""}\nEstimate: AED ${NF.format(total)}\nWhich dates have seats?`);
     };
+    form._set = (k, v) => { n[k] = v; upd(); };
+    form._upd = () => upd();
     form.addEventListener("change", upd);
     $$("[data-n]", form).forEach(b => b.addEventListener("click", () => { const k = b.dataset.n; n[k] = clamp(n[k] + +b.dataset.d, k === "ad" ? 1 : 0, k === "ad" ? 20 : 6); upd(); }));
     form.addEventListener("submit", e => e.preventDefault());
@@ -560,6 +564,108 @@
     cs.forEach(b => b.addEventListener("click", () => { topic = b.dataset.fq; press(cs, b); upd(); }));
   });
 
+
+  /* ---------- plan: six choices, one state. Every 3D view, card and the price stay in step ---------- */
+  (() => {
+    const pg = $(".page-plan"), calc = $("[data-calc]");
+    if (!pg || !calc) return;
+    calc.dataset.own = "1";
+    const cap = s => s[0].toUpperCase() + s.slice(1);
+    const radio = (name, v) => { const r = calc.querySelector(`[name=${name}][value="${v}"]`); if (r && !r.checked) { r.checked = true; calc.dispatchEvent(new Event("change", { bubbles: true })); } };
+    const who = { ad: 2, ch: 0, in: 0 };
+    const box = $("[data-who]"), people = $("[data-who-people]"), presets = $$("[data-preset]");
+    const SK = ["#c89a74", "#b07a55", "#d8ab85", "#8a5a3c"], RB = ["#f7f5f0", "#2f3e55", "#f4f1ea", "#6b4f3f"];
+    const whoText = () => [who.ad && `${who.ad} adult${who.ad > 1 ? "s" : ""}`, who.ch && `${who.ch} child${who.ch > 1 ? "ren" : ""}`, who.in && `${who.in} infant${who.in > 1 ? "s" : ""}`].filter(Boolean).join(", ");
+    const drawWho = () => {
+      let h = "", i = 0;
+      const one = (cls, k) => { h += `<i class="fp ${cls}${k % 2 ? " hj" : ""}" style="--i:${i};--skin:${SK[k % 4]};--robe:${RB[(k + 1) % 4]}"></i>`; i++; };
+      for (let k = 0; k < Math.min(who.ad, 12); k++) one(k >= 2 && presets.find(b => b.getAttribute("aria-pressed") === "true")?.dataset.preset === "parents" ? "old" : "", k);
+      for (let k = 0; k < who.ch; k++) one("ch", k + 1);
+      for (let k = 0; k < who.in; k++) one("in", k);
+      people.innerHTML = h + (who.ad > 12 ? `<span class="who-more">+${who.ad - 12}</span>` : "");
+      $$("[data-wo]", box).forEach(o => o.textContent = who[o.dataset.wo]);
+      const seated = who.ad + who.ch;
+      $("[data-who-say]", box).textContent = whoText();
+      const tip = who.ad + who.ch + who.in >= 10 ? "Ten or more: Deafa offers a group discount and a tailored quote, usually within a day."
+        : $("[data-preset=parents]").getAttribute("aria-pressed") === "true" ? "With older parents, most families fly and pick Silver or Gold, so the walk to the Haram is short."
+        : who.ch || who.in ? "Families usually take a private quad or triple room. Under-2s fly free on a lap; ages 2 to 12 get a discounted fare Deafa quotes."
+        : seated === 1 ? "Travelling alone? A sharing room puts you with three pilgrims of the same gender, and costs least."
+        : "Two of you: a double room is private, a quad costs less per person.";
+      $("[data-who-tip]", box).textContent = tip;
+      calc._set("ad", seated); calc._set("in", who.in);
+    };
+    presets.forEach(b => b.addEventListener("click", () => {
+      press(presets, b); who.ad = +b.dataset.ad; who.ch = +b.dataset.ch; who.in = +b.dataset.in; drawWho();
+      if (b.dataset.preset === "parents") { setMode("air"); radio("tier", "gold"); }
+      if (b.dataset.preset === "me") radio("room", "sharing");
+      if (b.dataset.preset === "couple") radio("room", "double");
+      if (b.dataset.preset === "family") radio("room", "quad");
+    }));
+    $$("[data-w]", box).forEach(b => b.addEventListener("click", () => { const k = b.dataset.w; who[k] = clamp(who[k] + +b.dataset.d, k === "ad" ? 1 : 0, 30); press(presets, null); drawWho(); }));
+    $$("[data-preset-link]").forEach(a => a.addEventListener("click", () => $(`[data-preset=${a.dataset.presetLink}]`)?.click()));
+    // travel: the site-wide coach/air choice
+    document.addEventListener("deafa:mode", e => radio("mode", e.detail.mode));
+    // tier from the 3D city, room from the 3D room
+    document.addEventListener("click", e => { const t = e.target.closest(".x3d--drone [data-tier]"); if (t) radio("tier", t.dataset.tier); });
+    // meals
+    const mealBtns = $$("[data-meal]");
+    mealBtns.forEach(b => b.addEventListener("click", () => radio("meals", b.dataset.meal)));
+    // date list follows coach or flight
+    const date = $("[data-plan-date]", calc);
+    const fixDate = mode => { if (date.selectedOptions[0]?.dataset.m !== mode) { const o = [...date.options].find(x => x.dataset.m === mode); if (o) date.value = o.value; } };
+    date.addEventListener("change", () => setMode(date.selectedOptions[0].dataset.m));
+    const roomNames = { sharing: "Sharing", quad: "Quad", triple: "Triple", double: "Double" };
+    let lastTier, lastRoom;
+    calc.addEventListener("calc", e => {
+      const d = e.detail;
+      if (root.dataset.mode !== d.mode) setMode(d.mode);
+      fixDate(d.mode);
+      if (lastTier && d.tier !== lastTier) document.dispatchEvent(new CustomEvent("deafa:tier", { detail: { tier: d.tier } }));
+      if (d.room !== lastRoom) document.dispatchEvent(new CustomEvent("deafa:room", { detail: { room: d.room } }));
+      lastTier = d.tier; lastRoom = d.room;
+      press(mealBtns, mealBtns.find(b => b.dataset.meal === d.meals));
+      // the 3D room quotes the same tier, travel and meals as the plan
+      const prices = { sharing: d.p[0], quad: d.p[1], triple: d.p[2], double: d.p[3] };
+      document.dispatchEvent(new CustomEvent("deafa:prices", { detail: { prices } }));
+      $$(".x3d--room [data-room-pick]").forEach(b => { const s = $("small", b); if (s) s.textContent = "AED " + NF.format(prices[b.dataset.roomPick]); });
+      $$(".x3d--room .x3d-lab .small").slice(0, 1).forEach(s => s.textContent = `· per person, ${cap(d.tier)} ${d.mode === "air" ? "by air" : "by coach"}, ${d.meals === "food" ? "with meals" : "without meals"}`);
+      const tb = k => $(`[data-tb=${k}]`);
+      tb("who").textContent = whoText(); tb("mode").textContent = d.mode === "air" ? "Flight" : "Coach"; tb("tier").textContent = cap(d.tier);
+      tb("room").textContent = roomNames[d.room]; tb("meals").textContent = d.meals === "food" ? "3 a day" : "None"; tb("total").textContent = "AED " + NF.format(d.total);
+      const dl = date.selectedOptions[0]?.textContent || "";
+      $("[data-calc-wa]", calc).href = wa(`Assalamu alaikum. I have planned my Umrah on your site:\nTravel: ${d.mode === "air" ? "by air" : "by coach"}, ${dl}\nHotel: ${cap(d.tier)}\nRoom: ${d.room}\nMeals: ${d.meals === "food" ? "3 a day" : "none"}\nWho: ${whoText()}\nEstimate: AED ${NF.format(d.total)}${who.ch ? " (children counted at the adult price; please quote the child fare)" : ""}\nPlease confirm seats and the final price.`);
+    });
+    date.addEventListener("change", () => calc._upd());
+    // the trip bar appears once the first choice is in view
+    const bar = $("[data-tripbar]"), first = $("#who");
+    if (bar && first) addEventListener("scroll", () => bar.classList.toggle("on", first.getBoundingClientRect().top < innerHeight * .5), { passive: true });
+    drawWho();
+  })();
+
+  /* ---------- get ready: your travel date sets every deadline ---------- */
+  (() => {
+    const box = $("[data-when]"); if (!box) return;
+    const inp = $("[data-when-date]", box), days = { documents: 56, vaccine: 28, visa: 14, pack: 7, rites: 3 };
+    const nx = new Date(Date.now() + 4 * 36e5); nx.setUTCDate(nx.getUTCDate() + ((3 - nx.getUTCDay() + 7) % 7 || 7) + 63);
+    inp.value = store.get("when") || nx.toISOString().slice(0, 10);
+    const f = d => d.toLocaleDateString("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+    const upd = () => {
+      const t = new Date(inp.value + "T00:00:00Z"); if (isNaN(t)) return;
+      store.set("when", inp.value);
+      const today = new Date(new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10) + "T00:00:00Z");
+      const left = Math.round((t - today) / 864e5);
+      $("[data-when-say]", box).textContent = left < 0 ? "That date has passed. Pick your next trip." : `${left} days to go. Here is when to do each step.`;
+      Object.entries(days).forEach(([k, n]) => {
+        const due = new Date(t); due.setUTCDate(due.getUTCDate() - n);
+        const late = due < today && left >= 0;
+        $$(`[data-due=${k}]`).forEach(s => { s.textContent = (late ? "Do it now · was " : "By ") + f(due); s.classList.toggle("late", late); });
+      });
+    };
+    inp.addEventListener("change", upd); upd();
+    const links = $$("[data-rail]"), secs = links.map(a => $("#" + a.dataset.rail));
+    addEventListener("scroll", () => { let c = -1; secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < innerHeight * .4) c = i; }); links.forEach((a, i) => a.classList.toggle("on", i <= c)); }, { passive: true });
+  })();
+
   /* ---------- reveal + steps route ---------- */
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
@@ -576,7 +682,7 @@
   const dock = $(".dock");
   if (dock) {
     const anchor = $("[data-dock-anchor]");
-    const avoid = $$(".picked, .close .ctas, .x3d, .builder .btn, .pclose .ctas, .calc-out .btn, .compose-out, .fam-ctl .btn, .vpick-a .btn, .rmd-form .btn, .countdown");
+    const avoid = $$(".picked, .close .ctas, .x3d, .builder .btn, .pclose .ctas, .calc-out .btn, .compose-out, .fam-ctl .btn, .vpick-a .btn, .rmd-form .btn, .countdown, .who-ctl, .calc-in, .choose2, .stepnav, .when");
     const f = () => {
       let show;
       // desktop keeps WhatsApp in the header, so the dock waits until the journey is over

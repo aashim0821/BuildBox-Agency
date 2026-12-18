@@ -714,13 +714,14 @@ function room(el, opts) {
     if (view === "bed") setTimeout(() => applyView("bed", 1), opts.reduce() ? 0 : 950);
     if (!fromForm) {
       // keep the booking form in step when the viewer sits on a package page
-      const radio = document.querySelector(`form[data-prices] input[name=room][value=${r}]`);
+      const radio = document.querySelector(`form[data-prices] input[name=room][value=${r}], form[data-calc] input[name=room][value=${r}]`);
       if (radio && !radio.checked) { radio.checked = true; radio.dispatchEvent(new Event("change", { bubbles: true })); }
     }
   };
   ui.rooms.forEach(b => b.addEventListener("click", () => setRoom(b.dataset.roomPick)));
   ui.views.forEach(b => b.addEventListener("click", () => applyView(b.dataset.view)));
   document.addEventListener("deafa:room", e => { if (e.detail.room !== cur) setRoom(e.detail.room, { fromForm: true }); });
+  document.addEventListener("deafa:prices", e => { Object.assign(D.prices, e.detail.prices); if (cur) ui.price.textContent = "AED " + nf.format(D.prices[cur]); });
 
   S.target.set(0, .6, 0);
   S.orb = { ...S.orb, az: 1.6, pol: .5, dist: 12 };

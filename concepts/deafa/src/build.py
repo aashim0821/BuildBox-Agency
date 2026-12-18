@@ -370,10 +370,10 @@ def dock(t):
 def home(t):
     root = "" if t["lang"] == "en" else "../"
     return "\n".join([
-        head(t, root), header(t, root, True) if t["lang"] == "ar" else __import__("pages").header("", "index.html"), '<main id="main">',
+        head(t, root), header(t, root, True) if t["lang"] == "ar" else __import__("pages").header6("", "index.html"), '<main id="main">',
         hero3d(t, root), hero(t, root), board(t), deck(t, root),
-        x3d.room(t['lang'], root=root), x3d.route(t['lang']), cal(t), included(t), trust(t, root), how(t), faq(t), closing(t),
-        "</main>", footer(t, root) if t["lang"] == "ar" else __import__("pages").footer(""), dock(t), f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
+        x3d.room(t['lang'], root=root), x3d.route(t['lang']), cal(t), included(t), trust(t, root), how(t), faq(t), __import__("pages").steps_strip() if t["lang"] == "en" else "", closing(t),
+        "</main>", footer(t, root) if t["lang"] == "ar" else __import__("pages").footer6(""), dock(t), f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 
 # ---------------------------------------------------------------- package pages
@@ -448,11 +448,11 @@ def pkg_page(kind):
             f'<label><input type="radio" name="tier" value="{x}"{" checked" if x == "bronze" else ""}><span>{x.title()}<small>{ {"budget": "1.5 km", "bronze": "650–750 m", "silver": "~500 m", "gold": "~300 m"}[x] }</small></span></label>' for i, x in enumerate(tiers)) + "</div></fieldset>"
     prices_json = "{" + ",".join(f'"{x}":{{"food":{PACKAGES[x][mode]["food"]},"nofood":{PACKAGES[x][mode]["nofood"]}}}' for x in tiers) + "}"
     room_seg = "".join(f'<label><input type="radio" name="room" value="{r}"{" checked" if i == 0 else ""}><span>{r.title()}<small data-room="{r}">AED {aed(first["food"][i])}</small></span></label>' for i, r in enumerate(ROOMS))
-    others = [("budget-bus.html", "Budget by coach"), ("bronze-bus.html", "Bronze by coach"), ("silver-bus.html", "Silver by coach"), ("gold-bus.html", "Gold by coach"), ("air.html", "Umrah by air"), ("family.html", "Family Umrah")]
+    others = [("budget-bus.html", "Budget by coach"), ("bronze-bus.html", "Bronze by coach"), ("silver-bus.html", "Silver by coach"), ("gold-bus.html", "Gold by coach"), ("air.html", "Umrah by air")]
     other_links = " · ".join(f'<a href="{h}">{n}</a>' for h, n in others if not h.startswith(kind))
 
     body = f"""<main id="main" class="wrap pkg">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="./">Packages</a> / <span aria-current="page">{name}</span></nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> / <a href="../plan.html">Plan your Umrah</a> / <span aria-current="page">{name}</span></nav>
   <div class="pkg-layout">
     <div>
       <header class="pkg-hero">
@@ -505,7 +505,7 @@ def pkg_page(kind):
 </main>"""
     return "\n".join([head(t, root, title=f"{name}, from AED {aed(from_price)} | BUILDBOX concept for Deafa",
                            desc=f"BUILDBOX concept for Deafa. Not a live site. {name} from the UAE."),
-                      __import__("pages").header(root, f"packages/{PACKAGES[kind]['slug'] if kind in PACKAGES else 'air'}.html"), body, __import__("pages").footer(root), dock(t),
+                      __import__("pages").header6(root, "plan.html"), body, __import__("pages").footer6(root), dock(t),
                       f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 
@@ -517,5 +517,5 @@ if __name__ == "__main__":
     for k, slug in [("budget", "budget-bus"), ("bronze", "bronze-bus"), ("silver", "silver-bus"), ("gold", "gold-bus"), ("air", "air")]:
         (SITE / "packages" / f"{slug}.html").write_text(pkg_page(k))
     import pages
-    pages.write_all()
+    pages.write_all6()
     print("built", [str(p.relative_to(SITE)) for p in SITE.rglob("*.html")])
