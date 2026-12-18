@@ -49,6 +49,11 @@ def btn_call(t, text, cls="btn btn--ghost"):
     return f'<a class="{cls}" href="tel:{TEL}"><svg aria-hidden="true"><use href="#i-call"/></svg><span>{text}</span></a>'
 
 
+import hashlib
+# cache-busting stamp: changes whenever the scripts change, so browsers never mix old and new files
+VER = hashlib.md5(b"".join((SITE / "assets" / f).read_bytes() for f in ("app.js", "world3d.js"))).hexdigest()[:8]
+
+
 def css(root):
     """The stylesheet, inlined: one request fewer before first paint."""
     import re
@@ -151,11 +156,11 @@ def hero(t, root):
 def picker(t):
     """Coach or air, and the four tiers, right in the first screen. Prices are the lowest sharing price, without meals."""
     tiers = "".join(
-        f'<button type="button" data-pick="{x["id"]}" data-bus="{x["bus"]}" data-air="{x["air"]}" aria-pressed="false">'
+        f'<button type="button" data-pick="{x["id"]}" data-bus="{x["bus"]}" data-air="{x["air"]}" data-bus-f="{x["bus_f"]}" data-air-f="{x["air_f"]}" aria-pressed="false">'
         f'<span>{t["tier_names"][x["id"]]}</span><small><span class="num">{x3d.tier_range(x)}</span><span class="sep"> · </span><b class="num" data-pick-price>AED {aed(x["bus"])}</b></small></button>'
         for x in x3d.TIERS)
     return f"""<div class="pick" role="group" aria-label="{t['pick_label']}">
-          <div class="pick-mode"><button type="button" data-mode="bus" aria-pressed="true">{t['by_coach']}</button><button type="button" data-mode="air" aria-pressed="false">{t['by_air']}</button></div>
+          <div class="pick-row"><div class="pick-mode"><button type="button" data-mode="bus" aria-pressed="true">{t['by_coach']}</button><button type="button" data-mode="air" aria-pressed="false">{t['by_air']}</button></div><button type="button" class="pick-meals" data-meals aria-pressed="false"><i aria-hidden="true"></i>{t['pick_meals']}</button></div>
           <div class="pick-tiers">{tiers}</div>
           <a class="pick-walk" href="#distance" data-pick-walk>{t['pick_walk']} <span aria-hidden="true">↓</span></a>
         </div>"""
@@ -167,7 +172,7 @@ def board(t):
         bus = mode == "bus"
         price = "899" if bus else "2,049"
         msg = f"Assalamu alaikum. I would like to reserve the Umrah {'coach' if bus else 'flight'} on {d.strftime('%A %-d %B %Y')}. Which rooms are left?"
-        rows += f"""<li class="row reveal"><span class="r-date num">{dfmt(d, t)}</span><span class="r-mode {mode}">{t['mode_bus'] if bus else t['mode_air']}</span><span class="r-from">{t['from_bus'] if bus else t['from_air']}</span><span class="r-price"><small>{t['b_price']}</small> <b class="num">AED {price}</b></span><a class="r-go" href="{wa(msg)}" aria-label="{t['hold']}: {dfmt(d, t, 'long')}"><span>{t['hold']}</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>"""
+        rows += f"""<li class="row reveal"><span class="r-date num">{dfmt(d, t)}{f'<small>{t["back"]} {dfmt(d + dt.timedelta(days=10), t)}</small>' if bus else ''}</span><span class="r-mode {mode}">{t['mode_bus'] if bus else t['mode_air']}</span><span class="r-from">{t['from_bus'] if bus else t['from_air']}</span><span class="r-price"><small>{t['b_price']}</small> <b class="num">AED {price}</b></span><a class="r-go" href="{wa(msg)}" aria-label="{t['hold']}: {dfmt(d, t, 'long')}"><span>{t['hold']}</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>"""
     return f"""<section class="dark" id="this-week" aria-labelledby="h-s1">
   <div class="wrap">
     <div class="split">
@@ -196,15 +201,15 @@ def deck(t, root):
   </a>
 </li>"""
     pk = f"{root}packages/" if t["lang"] == "en" else "../packages/"
-    cards = (card("bronze", t["tier_bronze"], t["best_bronze"], aed(b["bus"]["nofood"][0]), t["without_meals"], "hotel-burj-al-deafah", b["img_alt"], "~900 m", [t["coach_wed"], t["nights"], t["visa"], t["ziyarat"]], pk + "bronze-bus.html")
+    cards = (card("bronze", t["tier_bronze"], t["best_bronze"], aed(b["bus"]["nofood"][0]), t["without_meals"], "hotel-burj-al-deafah", b["img_alt"], "650–750 m", [t["coach_wed"], t["nights"], t["visa"], t["ziyarat"]], pk + "bronze-bus.html")
              + card("silver", t["tier_silver"], t["best_silver"], aed(s["bus"]["food"][0]), t["with_meals"], "hotel-waha-al-deafah", s["img_alt"], "~500 m", [t["coach_wed"], t["meals3"], t["nights"], t["visa"]], pk + "silver-bus.html", rec=True)
-             + card("air", t["tier_air"], t["best_air"], aed(b["air"]["nofood"][0]), t["without_meals"], "group-airport-garlands-640", "A Deafa group at the airport with garlands", "500–900 m", [t["flight_thu"], t["nights"], t["visa"], t["ziyarat"]], pk + "air.html"))
+             + card("air", t["tier_air"], t["best_air"], aed(b["air"]["nofood"][0]), t["without_meals"], "group-airport-garlands-640", "A Deafa group at the airport with garlands", "500–750 m", [t["flight_thu"], t["nights"], t["visa"], t["ziyarat"]], pk + "air.html"))
     yes = f'<span class="yes">{t["included"]}</span>'
     table = f"""<details class="cmp-d reveal"><summary>{t['compare']}</summary>
 <div class="cmp-scroll" tabindex="0" role="region" aria-label="{t['compare']}"><table class="cmp">
 <thead><tr><td></td><th scope="col">{t['tier_bronze']}<span class="num">AED {aed(b['bus']['nofood'][0])}</span></th><th scope="col" class="col-rec">{t['tier_silver']}<span class="num">AED {aed(s['bus']['food'][0])}</span></th><th scope="col">{t['tier_air']}<span class="num">AED {aed(b['air']['nofood'][0])}</span></th></tr></thead>
 <tbody>
-<tr><th scope="row">{t['c_walk']}</th><td>~900 m</td><td class="col-rec">~500 m</td><td>500–900 m</td></tr>
+<tr><th scope="row">{t['c_walk']}</th><td>650–750 m</td><td class="col-rec">~500 m</td><td>500–750 m</td></tr>
 <tr><th scope="row">{t['c_nights']}</th><td>{t['nights']}</td><td class="col-rec">{t['nights']}</td><td>{t['nights']}</td></tr>
 <tr><th scope="row">{t['c_meals']}</th><td>{t['optional_meals']}</td><td class="col-rec">{t['meals3']}</td><td>{t['optional_meals']}</td></tr>
 <tr><th scope="row">{t['c_visa']}</th><td>{yes}</td><td class="col-rec">{yes}</td><td>{yes}</td></tr>
@@ -348,7 +353,7 @@ def home(t):
         head(t, root), header(t, root, True), '<main id="main">',
         hero(t, root), board(t), deck(t, root),
         x3d.drone(t['lang']), x3d.room(t['lang'], root=root), x3d.route(t['lang']), cal(t), included(t), trust(t, root), how(t), faq(t), closing(t),
-        "</main>", footer(t, root), dock(t), f'<script src="{root}assets/app.js" defer></script>\n</body>\n</html>'])
+        "</main>", footer(t, root), dock(t), f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 
 # ---------------------------------------------------------------- package pages
@@ -368,7 +373,7 @@ def pkg_page(kind):
     from_price = min(PACKAGES[x][mode]["nofood"][0] for x in tiers)
     days = "9 days · 8 hotel nights" if is_air else "11 days · 8 hotel nights"
     departs = "Thursday · flight times on booking" if is_air else "Wednesday · Sharjah 8:00, Dubai 9:00"
-    walk = "About 500 to 900 m" if is_air else ("About 500 m" if kind == "silver" else "About 650 to 900 m")
+    walk = "About 500 to 750 m" if is_air else ("About 500 m" if kind == "silver" else "About 650 to 750 m")
     hero_img = {"bronze": ("hotel-burj-al-deafah", 1024, 679, "The entrance of Burj Al Deafah, Makkah"),
                 "silver": ("group-hotel-ihram", 645, 860, "Pilgrims in ihram in a Deafa hotel lobby"),
                 "air": ("group-airport-garlands", 1200, 540, "A Deafa group at the airport before departure")}[kind]
@@ -418,7 +423,7 @@ def pkg_page(kind):
     tier_seg = ""
     if is_air:
         tier_seg = '<fieldset class="field"><legend>Hotel tier</legend><div class="seg">' + "".join(
-            f'<label><input type="radio" name="tier" value="{x}"{" checked" if i == 0 else ""}><span>{x.title()}<small>{"~900 m" if x == "bronze" else "~500 m"}</small></span></label>' for i, x in enumerate(tiers)) + "</div></fieldset>"
+            f'<label><input type="radio" name="tier" value="{x}"{" checked" if i == 0 else ""}><span>{x.title()}<small>{"650–750 m" if x == "bronze" else "~500 m"}</small></span></label>' for i, x in enumerate(tiers)) + "</div></fieldset>"
     prices_json = "{" + ",".join(f'"{x}":{{"food":{PACKAGES[x][mode]["food"]},"nofood":{PACKAGES[x][mode]["nofood"]}}}' for x in tiers) + "}"
     room_seg = "".join(f'<label><input type="radio" name="room" value="{r}"{" checked" if i == 0 else ""}><span>{r.title()}<small data-room="{r}">AED {aed(first["food"][i])}</small></span></label>' for i, r in enumerate(ROOMS))
     others = [("bronze-bus.html", "Bronze by coach"), ("silver-bus.html", "Silver by coach"), ("air.html", "Umrah by air")]
@@ -449,7 +454,7 @@ def pkg_page(kind):
         <section id="itin" aria-labelledby="h-itin"><p class="eyebrow"><span class="idx">(02)</span> Day by day</p><h2 class="h2" id="h-itin">What your {days.split(' ·')[0]} look like.</h2><p class="small">Draft built from Deafa's published schedule. <span class="tbc">Confirm with Deafa ops</span></p><ol class="itin">{itin_html}</ol></section>
         {x3d.route("en", sid="route-view")}
         <section aria-labelledby="h-hotels"><p class="eyebrow"><span class="idx">(03)</span> Where you stay</p><h2 class="h2" id="h-hotels">Deafa's own hotels in Makkah.</h2><div class="hotels">{hotels}</div>
-          <p class="data-note">{"Distances from Deafa's hotel pages. Their Bronze page also says &ldquo;about 900 m&rdquo;; one number should be agreed and used everywhere. " if kind != "silver" else ""}Your Madinah hotel is named when your booking is confirmed.</p></section>
+          <p class="data-note">{"Distances from Deafa's hotel pages. Their package listing says &ldquo;about 900 m&rdquo; for Bronze; this concept uses the hotel pages' 650–750 m until Deafa confirms one number. " if kind != "silver" else ""}Your Madinah hotel is named when your booking is confirmed.</p></section>
         {x3d.drone("en", start="silver" if kind == "silver" else "bronze", air=is_air, sid="walk-view")}
         <section aria-labelledby="h-menu"><p class="eyebrow"><span class="idx">(04)</span> Meals</p><h2 class="h2" id="h-menu">{menu_title}.</h2><div class="menu">{menu_html}</div></section>
         <section aria-labelledby="h-inc2"><p class="eyebrow"><span class="idx">(05)</span> Included</p><h2 class="h2" id="h-inc2">In the price, and not.</h2>
@@ -479,7 +484,7 @@ def pkg_page(kind):
     return "\n".join([head(t, root, title=f"{name}, from AED {aed(from_price)} | BUILDBOX concept for Deafa",
                            desc=f"BUILDBOX concept for Deafa. Not a live site. {name} from the UAE."),
                       header(t, root, False), body, footer(t, root), dock(t),
-                      f'<script src="{root}assets/app.js" defer></script>\n</body>\n</html>'])
+                      f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 
 if __name__ == "__main__":

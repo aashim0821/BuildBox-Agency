@@ -70,7 +70,18 @@ function makeStage(el, opts) {
         v.copy(L.pos).project(camera);
         const vis = L.show && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
         L.el.style.opacity = vis ? "" : "0";
-        L.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`;
+        // keep every label fully inside the canvas: on a phone the edge
+        // hotels and cities would otherwise be cut off ("ddah", "Waha Al De…")
+        if (!L.w) {
+          L.w = L.el.offsetWidth;
+          const c = L.el.classList;
+          L.ax = c.contains("x3d-label--a-w") ? -1 : c.contains("x3d-label--a-e") ? 0 : -.5;
+          L.mx = c.contains("x3d-label--a-w") ? -10 : c.contains("x3d-label--a-e") ? 8 : 0;
+        }
+        let x = (v.x + 1) / 2 * w;
+        const left = x + L.ax * L.w + L.mx;
+        if (L.w < w - 12) x += clamp(left, 6, w - 6 - L.w) - left;
+        L.el.style.transform = `translate(${x.toFixed(1)}px, ${((1 - v.y) / 2 * h).toFixed(1)}px)`;
       });
       S.inFrame = false;
       if ((S.tweens.length || busy || S.drag || S.dirty) && S.visible) S.raf = requestAnimationFrame(S.frame);
@@ -429,6 +440,16 @@ function room(el, opts) {
     const bag = new Mesh(new BoxGeometry(.42, .62, .24), mat([0x2f4f7a, 0x8a3b24, 0x3d6b4f, 0x5b5560][i % 4])); bag.position.set(.62, .31, .7); bag.castShadow = true; g.add(bag);
     g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.userData.bag = bag;
+    // the pilgrim who sleeps here, sitting up on the bed: you see who you share with
+    const who = new Group();
+    const robe = [0xf4f1ea, 0xe9e2d3, 0xf7f5f0, 0xdcd3c2][i % 4], skin = [0xc89a74, 0x9c6b4a, 0xd8ab85, 0x7d5238][i % 4];
+    const body = new Mesh(new CapsuleGeometry(.17, .42, 4, 10), mat(robe)); body.position.y = .86; who.add(body);
+    const head = new Mesh(new SphereGeometry(.12, 16, 12), mat(skin)); head.position.y = 1.33; who.add(head);
+    const cap = new Mesh(new SphereGeometry(.125, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), mat(0xffffff)); cap.position.y = 1.35; who.add(cap);
+    const legs = new Mesh(new BoxGeometry(.34, .16, .5), mat(robe)); legs.position.set(0, .6, .3); who.add(legs);
+    who.position.set(0, 0, -.25);
+    who.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+    g.add(who); g.userData.who = who;
     scene.add(g); return g;
   };
   const beds = [0, 1, 2, 3].map(makeBed);
@@ -475,6 +496,7 @@ function room(el, opts) {
   };
   const applyView = (v, dur) => {
     view = v; pressed(ui.views, ui.views.find(b => b.dataset.view === v));
+    beds[0].userData.who.visible = v !== "bed";
     el.dataset.v = v;
     if (v === "above") {
       const V = VIEWS.above;
@@ -646,11 +668,11 @@ function route(el, opts) {
     roadDone.geometry.setDrawRange(0, Math.floor(busK * 400) * 36);
     // flight phases
     let ak = 0;
-    if (h < T.air.airport) { plane.position.copy(a).setY(TOP + .9); plane.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z) + Math.PI, 0); van.visible = false; plane.visible = true; ui.airSt.textContent = D.s.air_airport; }
+    if (h < T.air.airport) { plane.position.copy(a).setY(TOP + .9); plane.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z) + Math.PI, 0); van.visible = false; plane.visible = !follow; ui.airSt.textContent = D.s.air_airport; }
     else if (h < T.air.airport + T.air.flight) {
       ak = (h - T.air.airport) / T.air.flight;
       const p = arc.getPointAt(ak), tg = arc.getTangentAt(Math.min(.999, ak));
-      plane.position.copy(p); plane.lookAt(p.clone().sub(tg)); plane.visible = true; van.visible = false;
+      plane.position.copy(p); plane.lookAt(p.clone().sub(tg)); plane.visible = !follow; van.visible = false;
       ui.airSt.textContent = D.s.air_flying;
     } else if (h < airTotal) {
       ak = 1; plane.visible = false; van.visible = true;
@@ -697,7 +719,38 @@ function route(el, opts) {
   S.useOrbit = true;
   S.target.copy(P(47.4, 23.2));
   S.orb = { ...S.orb, az: .1, pol: .7, dist: 150 };
-  S.onResize = w => { S.orb.dist = w < 640 ? 215 : 150; S.target.copy(P(w < 640 ? 46.6 : 47.4, 23.2)); S.camera.fov = w < 640 ? 40 : 34; S.camera.updateProjectionMatrix(); };
+  // "Ride along": the camera drops in behind the coach and follows it across the desert
+  const ovw = { target: P(47.4, 23.2), az: .1, pol: .7, dist: 150 };
+  let follow = false, settled = true, narrow = false;
+  const followBtn = el.querySelector("[data-act=follow]");
+  followBtn?.addEventListener("click", () => {
+    follow = !follow; settled = false;
+    followBtn.setAttribute("aria-pressed", String(follow));
+    el.classList.toggle("following", follow);
+    // up close, the flight path in the sky only gets in the way of the coach
+    arcTube.visible = arcDone.visible = plane.visible = !follow;
+    if (follow && !playT && h >= T.bus - .01) setTime(0);
+    if (follow && !playT) play();
+    S.request();
+  });
+  S.updaters.push(dt => {
+    if (settled && !follow) return false;
+    const k = opts.reduce() ? 1 : 1 - Math.exp(-dt * 3.2), o = S.orb;
+    const goal = follow
+      ? { target: bus.position, az: bus.rotation.y, pol: .98, dist: narrow ? 46 : 34 }
+      : ovw;
+    S.target.lerp(goal.target, k);
+    let daz = goal.az - o.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz));
+    o.az += daz * k; o.pol += (goal.pol - o.pol) * k; o.dist += (goal.dist - o.dist) * k;
+    if (!follow && Math.abs(o.dist - goal.dist) < .5 && S.target.distanceTo(goal.target) < .3) settled = true;
+    return true;
+  });
+  S.onResize = w => {
+    narrow = w < 640;
+    ovw.dist = narrow ? 215 : 150; ovw.target = P(narrow ? 46.6 : 47.4, 23.2);
+    if (!follow) { S.orb.dist = ovw.dist; S.target.copy(ovw.target); }
+    S.camera.fov = narrow ? 40 : 34; S.camera.updateProjectionMatrix();
+  };
   S.resize(); setTime(0);
   let started = false;
   new IntersectionObserver(es => { if (!started && es[0].isIntersecting) { started = true; play(); } }, { threshold: .5 }).observe(el);

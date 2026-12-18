@@ -75,22 +75,26 @@
     const from = $("[data-hero-from]"), walk = $("[data-pick-walk]", pick);
     const heroWa = $(".hero-copy .btn--wa");
     const nf = new Intl.NumberFormat("en-AE");
-    let mode = "bus", tier = null;
+    const mealsBtn = $("[data-meals]", pick);
+    let mode = "bus", tier = null, meals = false;
+    const price = b => +(meals ? b.dataset[mode + "F"] : b.dataset[mode]);
     const names = { budget: "Budget", bronze: "Bronze", silver: "Silver", gold: "Gold" };
     const tell = () => { if (tier) { window.__deafaTier = tier; document.dispatchEvent(new CustomEvent("deafa:tier", { detail: { tier } })); } };
     const upd = () => {
       modes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
       tiers.forEach(b => {
         b.setAttribute("aria-pressed", String(b.dataset.pick === tier));
-        $("[data-pick-price]", b).textContent = "AED " + nf.format(+b.dataset[mode]);
+        $("[data-pick-price]", b).textContent = "AED " + nf.format(price(b));
       });
       const chosen = tiers.find(b => b.dataset.pick === tier);
-      const low = Math.min(...tiers.map(b => +b.dataset[mode]));
-      if (from) from.textContent = "AED " + nf.format(chosen ? +chosen.dataset[mode] : low);
+      const low = Math.min(...tiers.map(price));
+      if (from) from.textContent = "AED " + nf.format(chosen ? price(chosen) : low);
+      mealsBtn?.setAttribute("aria-pressed", String(meals));
       pick.classList.toggle("has-tier", !!tier);
-      if (heroWa) heroWa.href = wa(`Assalamu alaikum. I would like ${tier ? names[tier] + " " : ""}Umrah ${mode === "air" ? "by air (Thursday flight)" : "by coach (Wednesday departure)"}. Which dates have seats?`);
+      if (heroWa) heroWa.href = wa(`Assalamu alaikum. I would like ${tier ? names[tier] + " " : ""}Umrah ${mode === "air" ? "by air (Thursday flight)" : "by coach (Wednesday departure)"}${meals ? ", with meals" : ""}. Which dates have seats?`);
     };
     modes.forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; upd(); }));
+    mealsBtn?.addEventListener("click", () => { meals = !meals; upd(); });
     tiers.forEach(b => b.addEventListener("click", () => { tier = tier === b.dataset.pick ? null : b.dataset.pick; upd(); tell(); }));
     walk?.addEventListener("click", tell);
     upd();
@@ -232,11 +236,18 @@
   const dock = $(".dock");
   if (dock) {
     const anchor = $("[data-dock-anchor]");
+    const avoid = $$(".picked, .close .ctas, .x3d, .builder .btn");
     const f = () => {
       let show;
       // desktop keeps WhatsApp in the header, so the dock waits until the journey is over
       if (journey) show = innerWidth < 900 ? journey.getBoundingClientRect().top < -innerHeight * .4 : journey.getBoundingClientRect().bottom < innerHeight * .6;
       else show = anchor ? anchor.getBoundingClientRect().bottom < 0 : scrollY > 300;
+      // on desktop the dock floats bottom-right: step aside when it would sit on
+      // another call to action or on a 3D explorer's controls
+      if (show && innerWidth >= 900) {
+        const zx = innerWidth - 320, zy = innerHeight - 110;
+        show = !avoid.some(e => { const r = e.getBoundingClientRect(); return r.right > zx && r.bottom > zy && r.top < innerHeight && r.left < innerWidth; });
+      }
       dock.classList.toggle("show", show); root.classList.toggle("dock-on", show);
     };
     addEventListener("scroll", () => requestAnimationFrame(f), { passive: true }); f();
@@ -292,7 +303,7 @@
     if (!gl) spots.forEach(s => s.classList.add("no-gl"));
     else {
       let loading = false;
-      const src = ($("script[src$='app.js']")?.src || "").replace(/app\.js.*$/, "world3d.js");
+      const src = ($("script[src*='assets/app.js']")?.src || "").replace(/app\.js(\?v=\w+)?.*$/, "world3d.js$1");
       const load = () => {
         if (loading) return; loading = true;
         const s = document.createElement("script"); s.src = src; s.async = true;

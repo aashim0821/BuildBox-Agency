@@ -176,7 +176,12 @@ html:lang(ar) .rail button { letter-spacing: 0; font-size: 13px; }
   .ride { bottom: 70px; }
   .skip-journey { display: none; }
 }
-@media (max-height: 760px) and (min-width: 761px) { .hero-copy .h1 { font-size: clamp(40px, 5.2vw, 72px); } }
+/* desktop: size the hero by height too, so the picker and both buttons stay above the fold on 13" laptops */
+@media (min-width: 761px) {
+  .hero-copy { padding: min(4.5vw, 5svh, 64px) clamp(26px, 4.5vw, 64px); }
+  .hero-copy .h1 { font-size: clamp(40px, min(6.4vw, 8.2svh), 92px); margin: 14px 0 14px; }
+}
+@media (max-height: 800px) and (min-width: 761px) { .hero-copy .lede { display: none; } .hero-copy .pick { margin-top: 10px; } }
 
 /* ======================= (01) DARK DEPARTURE BOARD ======================= */
 .dark { background: var(--night); color: var(--night-text); }
@@ -192,11 +197,13 @@ html:lang(ar) .rail button { letter-spacing: 0; font-size: 13px; }
 .row { padding: 18px 0; border-bottom: 1px solid var(--night-line); transition: background .2s; }
 .row:hover { background: var(--night-2); }
 .r-date { font: 400 26px/1 var(--serif); color: #fff; }
+.r-date small { display: block; margin-top: 6px; font: 500 12.5px/1.2 var(--sans); color: var(--night-muted); }
 .r-mode { justify-self: start; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--night-text); }
 .r-mode.air { border-style: dashed; color: #c9d6ea; border-color: #8ea3c4; }
 .r-from { font-size: 14px; color: var(--night-muted); }
 .r-price small { color: var(--night-muted); font-size: 12px; }
-.r-price b { color: #fff; font-weight: 600; }
+.r-price b { color: #fff; font-weight: 600; white-space: nowrap; }
+@media (min-width: 701px) { .r-price small { display: none; } }
 .r-go { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 14px; border: 1px solid var(--night-line); border-radius: 999px; transition: background .2s, border-color .2s; }
 .r-go svg { width: 16px; height: 16px; transition: transform .25s var(--ease); }
 html[dir="rtl"] .r-go svg, html[dir="rtl"] .card-go svg { transform: scaleX(-1); }
@@ -550,7 +557,10 @@ html[dir="rtl"] .x3d-meter i { background: linear-gradient(-90deg, #f3d9c9, #e9b
 .x3d-clock b { font: 400 34px/1 var(--serif); }
 .x3d-clock span { font-size: 12px; color: var(--muted); }
 .x3d-panel--route { border-inline-start: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr 1fr; align-items: start; gap: 22px; }
-.x3d-play { align-self: center; }
+.x3d-acts { display: flex; flex-direction: column; gap: 8px; align-self: center; }
+.x3d-acts .btn { justify-content: center; }
+@media (max-width: 899px) { .x3d-acts { flex-direction: row; } .x3d-acts .btn { flex: 1; } }
+.x3d-follow[aria-pressed="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
 .x3d .btn--dark { --bg: var(--ink); --fg: var(--white); }
 .lane { display: grid; gap: 8px; }
 .lane .small { margin: 0; color: var(--muted); font-size: 13px; }
@@ -596,6 +606,15 @@ html[dir="rtl"] .x3d-meter i { background: linear-gradient(-90deg, #f3d9c9, #e9b
 .pick-mode { display: inline-flex; justify-self: start; padding: 4px; border-radius: 999px; background: rgba(255,253,248,.75); backdrop-filter: blur(6px); border: 1px solid rgba(23,25,28,.12); }
 .pick-mode button { border: 0; background: transparent; font: 600 14px var(--sans); color: var(--ink-2); padding: 8px 16px; border-radius: 999px; cursor: pointer; }
 .pick-mode button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pick-meals { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(23,25,28,.12); background: rgba(255,253,248,.75); backdrop-filter: blur(6px); border-radius: 999px; padding: 8px 14px 8px 10px; font: 600 14px var(--sans); color: var(--ink-2); cursor: pointer; }
+.pick-meals i { width: 30px; height: 18px; border-radius: 999px; background: rgba(23,25,28,.18); position: relative; transition: background .2s; }
+.pick-meals i::after { content: ""; position: absolute; top: 2px; inset-inline-start: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .25s var(--ease); }
+.pick-meals[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.pick-meals[aria-pressed="true"] i { background: var(--wa); }
+.pick-meals[aria-pressed="true"] i::after { transform: translateX(12px); }
+html[dir="rtl"] .pick-meals[aria-pressed="true"] i::after { transform: translateX(-12px); }
+@media (max-width: 760px) { .pick-meals { padding: 6px 12px 6px 8px; font-size: 13px; } }
 .pick-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .pick-tiers button { display: grid; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(23,25,28,.14); background: rgba(255,253,248,.82); backdrop-filter: blur(6px); cursor: pointer; font: 600 15px var(--sans); color: var(--ink); transition: background .2s, border-color .2s, transform .2s var(--ease); }
 .pick-tiers button:hover { transform: translateY(-2px); }

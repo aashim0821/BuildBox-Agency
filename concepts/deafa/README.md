@@ -72,6 +72,17 @@ Fair warning first: the live site is not a weak template. It already has a next-
 9. **Speed is protected.** The page is plain HTML and CSS with a 16 KB script. The 3D bundle (about 155 KB gzipped) loads only when you scroll near a 3D view, renders only while on screen, and falls back to the same facts as text if WebGL isn't available. Lighthouse mobile, served compressed as any host would: Performance 94 (home), 90 (Arabic), 97 (package pages); Accessibility 100; Best Practices 100 on every page. SEO shows 63 only because the concept is deliberately `noindex`.
 10. **Reduced motion is respected.** The 3D cameras jump instead of flying, cards don't deal, and fades are off.
 
+### Review pass and ideas from the one-page v3 (18 Dec 2026)
+
+- **The hero fits a 13" laptop.** The heading now scales with screen height, so the picker and both buttons sit above the fold at 1440×900 and 1366×768.
+- **A meals switch in the hero.** Prices in the tier picker flip between "without" and "with 3 meals a day", because meals are the second-biggest price driver after distance.
+- **People in the room.** Each bed has a seated pilgrim, so "sharing" visibly means four people, and the bed view hides your own figure. The copy says plainly that sharing means strangers of the same gender.
+- **Ride along.** On the route map, one tap drops the camera behind the coach and follows it to Makkah. The flight path hides while you ride.
+- **Return dates on the board** ("Back Sat 2 Jan"), as Deafa lists them.
+- **Facts checked on deafagroup.com and added:** a deposit holds the seat (bank transfer or Aani QR), the UAE residence visa must be valid for 3 months, ihram is free for men, and the Madinah team helps book the Rawdah on Nusuk.
+- **One number per fact.** Bronze is 650–750 m everywhere (Deafa's hotel pages; their listing says "about 900 m", flagged on the page), and the road is about 2,000 km everywhere.
+- **Fixes:** 3D labels stay inside the frame on phones, and the floating WhatsApp dock steps aside when it would cover "Hold this date", the closing buttons or a 3D view's controls.
+
 ## 4. Pitch summary (5 lines)
 
 1. **What's wrong now:** your site looks like everyone's. The same stock Haram photo appears on every tier, there's no licence, no reviews and no "not included" list, and it's 35 phone screens long.

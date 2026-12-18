@@ -28,12 +28,12 @@ S = {
         price_note="Bronze by coach, with meals",
         x_k="Coach or flight", x_h="Leave together. See who <em>arrives</em> first.",
         x_lede="The coach is the gentle-on-the-wallet way; the flight saves about a day each way. Press play, or drag sideways to move through the trip.",
-        play="Play the trip", coach="By coach", flight="By flight", from_="from",
+        play="Play the trip", follow="Ride along", coach="By coach", flight="By flight", from_="from",
         bus_road="On the road", air_airport="At the airport", air_flying="In the air", air_transfer="Transfer to Makkah", arrived="Arrived in Makkah",
         at_border="Crossing at Al Ghuwaifat", at_riyadh="Rest stop near Riyadh", at_meeqat="Ihram at the Meeqat",
         bus_total="≈ 26 h to the hotel", air_total="≈ 7 h door to hotel",
         bus_ihram="Ihram at Qarn al-Manazil, on the way.", air_ihram="Wear ihram before the plane crosses the Meeqat.",
-        x_note="Route and times sketched for illustration (≈ 1,900 km by road). Departure airport and exact times come with your booking.",
+        x_note="Route and times sketched for illustration (about 2,000 km by road). Departure airport and exact times come with your booking.",
         days=["Wednesday", "Thursday", "Friday"],
         p_dxb="Dubai", p_border="Al Ghuwaifat border", p_riyadh="Riyadh", p_meeqat="Meeqat", p_mak="Makkah", p_jed="Jeddah", p_mad="Madinah",
         loading="Loading the 3D view", drag="Drag to turn", drag_time="Drag to scrub time", fb="3D view unavailable on this device. Same facts:",
@@ -56,12 +56,12 @@ S = {
         price_note="البرونزية بالحافلة مع الوجبات",
         x_k="حافلة أم طيران", x_h="انطلقوا معاً، وانظر من <em>يصل</em> أولاً.",
         x_lede="الحافلة أرحم بالميزانية، والطيران يوفّر نحو يوم في كل اتجاه. اضغط تشغيل، أو اسحب جانباً للتنقل في الرحلة.",
-        play="شغّل الرحلة", coach="بالحافلة", flight="بالطيران", from_="من",
+        play="شغّل الرحلة", follow="رافق الحافلة", coach="بالحافلة", flight="بالطيران", from_="من",
         bus_road="على الطريق", air_airport="في المطار", air_flying="في الجو", air_transfer="الانتقال إلى مكة", arrived="الوصول إلى مكة",
         at_border="العبور من الغويفات", at_riyadh="استراحة قرب الرياض", at_meeqat="الإحرام من الميقات",
         bus_total="≈ 26 ساعة حتى الفندق", air_total="≈ 7 ساعات من البيت إلى الفندق",
         bus_ihram="الإحرام من قرن المنازل في الطريق.", air_ihram="البس الإحرام قبل أن تعبر الطائرة الميقات.",
-        x_note="الطريق والأوقات توضيحية (نحو 1,900 كم براً). مطار المغادرة والأوقات الدقيقة تصلك مع الحجز.",
+        x_note="الطريق والأوقات توضيحية (نحو 2,000 كم براً). مطار المغادرة والأوقات الدقيقة تصلك مع الحجز.",
         days=["الأربعاء", "الخميس", "الجمعة"],
         p_dxb="دبي", p_border="منفذ الغويفات", p_riyadh="الرياض", p_meeqat="الميقات", p_mak="مكة المكرمة", p_jed="جدة", p_mad="المدينة المنورة",
         loading="جارٍ تحميل المنظر ثلاثي الأبعاد", drag="اسحب للتدوير", drag_time="اسحب للتنقل في الوقت", fb="المنظر ثلاثي الأبعاد غير متاح على هذا الجهاز. المعلومات نفسها:",
@@ -69,11 +69,12 @@ S = {
 }
 
 # Budget and Gold come from deafagroup.com's package cards (18 Dec 2026); only the sharing price per tier is published there.
+# Their air price is listed once (with meals), so it stands in for both. bus_f / air_f = with meals.
 TIERS = [
-    dict(id="budget", hotels=[dict(name="Johra Mayassar", dist=1500, stars=0)], bus=899, air=2049),
-    dict(id="bronze", hotels=PACKAGES["bronze"]["hotels"], bus=PACKAGES["bronze"]["bus"]["nofood"][0], air=PACKAGES["bronze"]["air"]["nofood"][0]),
-    dict(id="silver", hotels=PACKAGES["silver"]["hotels"], bus=PACKAGES["silver"]["bus"]["nofood"][0], air=PACKAGES["silver"]["air"]["nofood"][0]),
-    dict(id="gold", hotels=[dict(name="Elaf Al Diamond", dist=300, stars=0)], bus=1629, air=2819),
+    dict(id="budget", hotels=[dict(name="Johra Mayassar", dist=1500, stars=0)], bus=899, air=2049, bus_f=999, air_f=2049),
+    dict(id="bronze", hotels=PACKAGES["bronze"]["hotels"], bus=PACKAGES["bronze"]["bus"]["nofood"][0], air=PACKAGES["bronze"]["air"]["nofood"][0], bus_f=PACKAGES["bronze"]["bus"]["food"][0], air_f=PACKAGES["bronze"]["air"]["food"][0]),
+    dict(id="silver", hotels=PACKAGES["silver"]["hotels"], bus=PACKAGES["silver"]["bus"]["nofood"][0], air=PACKAGES["silver"]["air"]["nofood"][0], bus_f=PACKAGES["silver"]["bus"]["food"][0], air_f=PACKAGES["silver"]["air"]["food"][0]),
+    dict(id="gold", hotels=[dict(name="Elaf Al Diamond", dist=300, stars=0)], bus=1629, air=2819, bus_f=1729, air_f=2819),
 ]
 
 
@@ -206,7 +207,7 @@ def route(lang, sid="coach-or-flight"):
     s = S[lang]
     places = [dict(id=p["id"], name=s[p["key"]], lon=p["lon"], lat=p["lat"], big=p.get("big", False), kind=p["kind"], anchor=p.get("anchor", "")) for p in PLACES]
     stops = [dict(at=_frac([51.60, 24.10]), say=s["at_border"]), dict(at=_frac([46.68, 24.71]), say=s["at_riyadh"]), dict(at=_frac([40.42, 21.63]), say=s["at_meeqat"])]
-    data = dict(places=places, road=ROAD, road_km=1900, road_stops=stops,
+    data = dict(places=places, road=ROAD, road_km=2000, road_stops=stops,
                 time=dict(bus=26, air=dict(airport=2.5, flight=3, transfer=1.5)),
                 s={k: s[k] for k in ("bus_road", "air_airport", "air_flying", "air_transfer", "arrived", "days")})
     b, a = PACKAGES["bronze"]["bus"]["nofood"][0], PACKAGES["bronze"]["air"]["nofood"][0]
@@ -218,7 +219,7 @@ def route(lang, sid="coach-or-flight"):
       {view(s, s['drag_time'])}
       <div class="x3d-clock" aria-hidden="true"><b class="num" data-hud-clock>09:00</b><span data-hud-day>{s['days'][0]}</span></div>
       <div class="x3d-panel x3d-panel--route">
-        <button type="button" class="btn btn--dark btn--sm x3d-play" data-act="play" aria-pressed="false"><span aria-hidden="true">▶</span> {s['play']}</button>
+        <div class="x3d-acts"><button type="button" class="btn btn--dark btn--sm x3d-play" data-act="play" aria-pressed="false"><span aria-hidden="true">▶</span> {s['play']}</button><button type="button" class="btn btn--ghost btn--sm x3d-follow" data-act="follow" aria-pressed="false">{s['follow']}</button></div>
         <div class="lane lane--bus" data-lane="bus"><div class="lane-h"><b>{s['coach']}</b><span>{s['from_']} <b class="num">AED {aed(b)}</b></span></div><div class="bar"><i></i></div><div class="lane-f"><span data-hud-busst>{s['bus_road']}</span><span class="num" data-hud-buskm>0 km</span></div><p class="small">{s['bus_total']} · {s['bus_ihram']}</p></div>
         <div class="lane lane--air" data-lane="air"><div class="lane-h"><b>{s['flight']}</b><span>{s['from_']} <b class="num">AED {aed(a)}</b></span></div><div class="bar"><i></i></div><div class="lane-f"><span data-hud-airst>{s['air_airport']}</span></div><p class="small">{s['air_total']} · {s['air_ihram']}</p></div>
       </div>
