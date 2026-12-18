@@ -12,9 +12,9 @@ from data import PACKAGES, aed
 S = {
     "en": dict(
         d_k="Drone view", d_h="How far is the walk, <em>really</em>?",
-        d_lede="Five prayers a day can mean ten walks to the Haram and back. Pick a tier and we fly you to its hotel, then walk the route at a pilgrim's pace.",
-        tier="Tier", bronze="Bronze", silver="Silver", hotel="Hotel", to_haram="To the Haram", walking="Walking", older="With older parents",
-        replay="Walk it again", compare="All hotels from above", compare_name="All four Deafa hotels",
+        d_lede="Five prayers a day can mean ten walks to the Haram and back. Pick a tier, from Budget at 1.5 km to Gold at 300 m, and we fly you to its hotel, then walk the route at a pilgrim's pace.",
+        tier="Tier", budget="Budget", gold="Gold", bronze="Bronze", silver="Silver", hotel="Hotel", to_haram="To the Haram", walking="Walking", older="With older parents",
+        replay="Walk it again", compare="All hotels from above", compare_name="All Deafa hotels in Makkah",
         d_note="An illustrative city, not a map: hotel directions are invented. Distances are Deafa's own figures; walking times are estimates at 75 m and 45 m a minute.",
         haram="Masjid al-Haram", tower="Clock Tower", min="min",
         d_air="Flying? You choose Bronze or Silver hotels too, so the same walk applies.",
@@ -40,9 +40,9 @@ S = {
     ),
     "ar": dict(
         d_k="منظر من الأعلى", d_h="كم تبعد المسافة <em>حقاً</em>؟",
-        d_lede="خمس صلوات في اليوم قد تعني عشر رحلات مشي إلى الحرم وعودة. اختر الفئة، وسنحلّق بك إلى فندقها ثم نمشي الطريق بخطى المعتمر.",
-        tier="الفئة", bronze="البرونزية", silver="الفضية", hotel="الفندق", to_haram="إلى الحرم", walking="مشياً", older="مع الوالدين كبار السن",
-        replay="امشِ الطريق مجدداً", compare="كل الفنادق من الأعلى", compare_name="فنادق ديفا الأربعة",
+        d_lede="خمس صلوات في اليوم قد تعني عشر رحلات مشي إلى الحرم وعودة. اختر الفئة، من الاقتصادية على بعد 1.5 كم إلى الذهبية على بعد 300 م، وسنحلّق بك إلى فندقها ثم نمشي الطريق بخطى المعتمر.",
+        tier="الفئة", budget="الاقتصادية", gold="الذهبية", bronze="البرونزية", silver="الفضية", hotel="الفندق", to_haram="إلى الحرم", walking="مشياً", older="مع الوالدين كبار السن",
+        replay="امشِ الطريق مجدداً", compare="كل الفنادق من الأعلى", compare_name="كل فنادق ديفا في مكة",
         d_note="مدينة توضيحية وليست خريطة: اتجاهات الفنادق غير حقيقية. المسافات من أرقام ديفا، وأوقات المشي تقديرية بسرعة 75 و45 متراً في الدقيقة.",
         haram="المسجد الحرام", tower="برج الساعة", min="دقيقة",
         d_air="مسافر بالطيران؟ تختار الفنادق البرونزية أو الفضية أيضاً، فالمسافة نفسها.",
@@ -68,10 +68,30 @@ S = {
     ),
 }
 
-HOTEL_AR = {"Burj Al Deafah": "برج الضيافة", "Waref Al Deafah": "وارف الضيافة", "Waha Al Deafah": "واحة الضيافة", "Dar Al Khalil Al Rushad": "دار الخليل الرشاد"}
+# Budget and Gold come from deafagroup.com's package cards (18 Dec 2026); only the sharing price per tier is published there.
+TIERS = [
+    dict(id="budget", hotels=[dict(name="Johra Mayassar", dist=1500, stars=0)], bus=899, air=2049),
+    dict(id="bronze", hotels=PACKAGES["bronze"]["hotels"], bus=PACKAGES["bronze"]["bus"]["nofood"][0], air=PACKAGES["bronze"]["air"]["nofood"][0]),
+    dict(id="silver", hotels=PACKAGES["silver"]["hotels"], bus=PACKAGES["silver"]["bus"]["nofood"][0], air=PACKAGES["silver"]["air"]["nofood"][0]),
+    dict(id="gold", hotels=[dict(name="Elaf Al Diamond", dist=300, stars=0)], bus=1629, air=2819),
+]
+
+
+def dist_label(m):
+    return f"{m / 1000:.1f} km" if m >= 1000 else f"{m} m"
+
+
+def tier_range(tier):
+    ds = sorted({h["dist"] for h in tier["hotels"]})
+    return dist_label(ds[0]) if len(ds) == 1 else f"{ds[0]}–{ds[-1]} m"
+
+
+HOTEL_AR = {"Johra Mayassar": "جوهرة ميسر", "Elaf Al Diamond": "إيلاف الماسة", "Burj Al Deafah": "برج الضيافة", "Waref Al Deafah": "وارف الضيافة", "Waha Al Deafah": "واحة الضيافة", "Dar Al Khalil Al Rushad": "دار الخليل الرشاد"}
 
 # routes follow the road grid from a Haram gate (1 unit = 10 m); the last leg is trimmed to Deafa's distance
 ROUTES = {
+    "Elaf Al Diamond": dict(gate=[6, -18], legs=[["n", 12], ["e", 0]], side="n"),
+    "Johra Mayassar": dict(gate=[18, 8], legs=[["s", 10], ["e", 36], ["s", 36], ["e", 24], ["s", 0]], side="e"),
     "Waha Al Deafah": dict(gate=[18, -6], legs=[["n", 12], ["e", 12], ["n", 12], ["e", 0]], side="n"),
     "Dar Al Khalil Al Rushad": dict(gate=[18, 6], legs=[["s", 12], ["e", 12], ["s", 12], ["e", 0]], side="s"),
     "Burj Al Deafah": dict(gate=[-18, 10], legs=[["s", 20], ["w", 24], ["s", 24], ["w", 0]], side="s"),
@@ -116,12 +136,12 @@ def drone(lang, start="silver", air=False, sid="distance"):
     s = S[lang]
     nm = (lambda n: HOTEL_AR.get(n, n)) if lang == "ar" else (lambda n: n)
     hotels = []
-    for tier in ("bronze", "silver"):
-        for h in PACKAGES[tier]["hotels"]:
-            hotels.append(dict(id=h["name"].lower().replace(" ", "-"), name=nm(h["name"]), tier=tier, dist=h["dist"], stars=h["stars"], **ROUTES[h["name"]]))
+    for tier in TIERS:
+        for h in tier["hotels"]:
+            hotels.append(dict(id=h["name"].lower().replace(" ", "-"), name=nm(h["name"]), tier=tier["id"], dist=h["dist"], stars=h["stars"], **ROUTES[h["name"]]))
     data = dict(start=start, hotels=hotels, s={k: s[k] for k in ("haram", "tower", "min", "compare_name")})
-    fb = "".join(f'<li><b>{h["name"]}</b> <span>{s[h["tier"]]} · {h["dist"]} m · ≈ {round(h["dist"] / 75)}–{round(h["dist"] / 45)} {s["min"]}</span></li>' for h in hotels)
-    b_range = "–".join(str(x) for x in sorted({h["dist"] for h in hotels if h["tier"] == "bronze"}))
+    fb = "".join(f'<li><b>{h["name"]}</b> <span>{s[h["tier"]]} · {dist_label(h["dist"])} · ≈ {round(h["dist"] / 75)}–{round(h["dist"] / 45)} {s["min"]}</span></li>' for h in hotels)
+    tier_btns = "".join(f'<button type="button" data-tier="{t["id"]}" aria-pressed="false">{s[t["id"]]}<small class="num">{tier_range(t)}</small></button>' for t in TIERS)
     return f"""<section class="x3s" id="{sid}" aria-labelledby="h-{sid}">
   <div class="wrap">
     {head(s['d_k'], s['d_h'], s['d_lede']).replace('<h2 class="h2">', f'<h2 class="h2" id="h-{sid}">')}
@@ -129,10 +149,7 @@ def drone(lang, start="silver", air=False, sid="distance"):
       <script type="application/json" class="x3d-data">{_j(data)}</script>
       {view(s, s['drag'])}
       <div class="x3d-panel">
-        <div class="seg2" role="group" aria-label="{s['tier']}">
-          <button type="button" data-tier="bronze" aria-pressed="false">{s['bronze']}<small class="num">{b_range} m</small></button>
-          <button type="button" data-tier="silver" aria-pressed="false">{s['silver']}<small class="num">500 m</small></button>
-        </div>
+        <div class="seg2 seg2--4" role="group" aria-label="{s['tier']}">{tier_btns}</div>
         <div class="x3d-hotels" data-hotels></div>
         <dl class="x3d-hud">
           <div class="wide"><dt>{s['hotel']}</dt><dd data-hud-name>…</dd></div>

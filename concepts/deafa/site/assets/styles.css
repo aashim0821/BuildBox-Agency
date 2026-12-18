@@ -486,6 +486,8 @@ select, .stepper { width: 100%; min-height: 48px; border: 1px solid var(--line);
 .x3d-label--place { background: var(--ink); color: var(--white); }
 .x3d-label--bronze { background: var(--clay); color: #fff; }
 .x3d-label--silver { background: var(--navy); color: #fff; }
+.x3d-label--budget { background: #5c5852; color: #fff; }
+.x3d-label--gold { background: #8a6420; color: #fff; }
 .x3d-label--holy { background: var(--wa); color: #fff; }
 .x3d-label--stop { background: var(--clay); color: #fff; }
 .x3d-label--a-w { translate: -100% -50%; margin-left: -10px; }
@@ -588,3 +590,33 @@ html[dir="rtl"] .x3d-meter i { background: linear-gradient(-90deg, #f3d9c9, #e9b
 
 .arrive::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(55% 45% at 50% 50%, rgba(12,17,32,.78), rgba(12,17,32,0)); }
 @media (max-width: 899px) { .js.dock-on .stage { padding-bottom: 84px; transition: padding .3s var(--ease); } }
+
+/* hero picker */
+.pick { margin-top: 22px; display: grid; gap: 10px; max-width: 540px; }
+.pick-mode { display: inline-flex; justify-self: start; padding: 4px; border-radius: 999px; background: rgba(255,253,248,.75); backdrop-filter: blur(6px); border: 1px solid rgba(23,25,28,.12); }
+.pick-mode button { border: 0; background: transparent; font: 600 14px var(--sans); color: var(--ink-2); padding: 8px 16px; border-radius: 999px; cursor: pointer; }
+.pick-mode button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+.pick-tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pick-tiers button { display: grid; gap: 2px; text-align: start; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(23,25,28,.14); background: rgba(255,253,248,.82); backdrop-filter: blur(6px); cursor: pointer; font: 600 15px var(--sans); color: var(--ink); transition: background .2s, border-color .2s, transform .2s var(--ease); }
+.pick-tiers button:hover { transform: translateY(-2px); }
+.pick-tiers button small { font: 500 12px/1.35 var(--sans); color: var(--muted); }
+.pick-tiers button small b { color: var(--ink); font-weight: 600; }
+.pick-tiers button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.pick-tiers button[aria-pressed="true"] small, .pick-tiers button[aria-pressed="true"] small b { color: #e9e3d6; }
+.pick-walk { justify-self: start; font-size: 14px; font-weight: 600; color: var(--clay); text-decoration: underline; text-underline-offset: 3px; }
+.pick + .ctas { margin-top: 18px; }
+@media (max-width: 760px) {
+  .pick { margin-top: 14px; gap: 8px; }
+  .pick-tiers button { padding: 8px; font-size: 13.5px; }
+  .pick-tiers button small { font-size: 11px; }
+  .pick-tiers .sep { display: none; }
+  .pick-tiers button small b { display: block; }
+  .pick-mode button { padding: 7px 12px; font-size: 13px; }
+  .hero-copy .lede { display: none; }
+}
+.pick-tiers .sep { display: none; }
+.pick-tiers button small b { display: block; }
+.pick-tiers small .num, .seg2 small, .x3d-hotels small { direction: ltr; unicode-bidi: isolate; }
+html[dir="rtl"] .pick-tiers small .num { display: inline-block; }
+.seg2 small { white-space: nowrap; }
+.ride, .grain { pointer-events: none; }

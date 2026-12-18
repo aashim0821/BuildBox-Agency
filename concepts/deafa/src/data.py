@@ -71,6 +71,8 @@ EN = dict(
     h1="Umrah from the UAE, every week, <span class=\"nowrap\">without the guesswork.</span>",
     lede="A coach every Wednesday and flights every Thursday. Visa, Deafa's own hotels near the Haram, Indian meals and guided ziyarat in one price.",
     next_coach="Next coach", from_="from", per_person="per person",
+    pick_label="Choose how you travel and your hotel tier", by_coach="By coach", by_air="By air", pick_walk="See the walk from this hotel", pick_hint="Tap a tier to see its price and walk",
+    tier_names=dict(budget="Budget", bronze="Bronze", silver="Silver", gold="Gold"),
     ride="Scroll to ride along", skip_journey="Skip the journey",
     times_note="Times are approximate",
     stops=[
@@ -171,6 +173,8 @@ AR = dict(
     h1="العمرة من الإمارات، كل أسبوع، <span class=\"nowrap\">بلا حيرة.</span>",
     lede="حافلة كل أربعاء وطيران كل خميس. التأشيرة وفنادق ديفا القريبة من الحرم والوجبات الهندية والزيارات المرشدة، كلها بسعر واحد.",
     next_coach="الحافلة القادمة", from_="ابتداءً من", per_person="للشخص",
+    pick_label="اختر طريقة السفر وفئة الفندق", by_coach="بالحافلة", by_air="بالطيران", pick_walk="شاهد المشي من هذا الفندق", pick_hint="اختر فئة لترى سعرها ومسافتها",
+    tier_names=dict(budget="الاقتصادية", bronze="البرونزية", silver="الفضية", gold="الذهبية"),
     ride="مرّر للأسفل لترافق الرحلة", skip_journey="تخطَّ الرحلة",
     times_note="الأوقات تقريبية",
     stops=[

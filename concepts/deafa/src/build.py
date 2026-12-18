@@ -127,9 +127,10 @@ def hero(t, root):
       {scene()}
       <div class="grain" aria-hidden="true"></div>
       <div class="hero-copy">
-        <a class="nextline" href="#dates"><span class="live" aria-hidden="true"></span><span>{t['next_coach']} <b class="num" data-next-short>{dfmt(nxt, t)}</b></span><span>{t['from_']} <b class="num">AED 899</b></span></a>
+        <a class="nextline" href="#dates"><span class="live" aria-hidden="true"></span><span>{t['next_coach']} <b class="num" data-next-short>{dfmt(nxt, t)}</b></span><span>{t['from_']} <b class="num" data-hero-from>AED 899</b></span></a>
         <h1 class="h1" id="h-hero">{t['h1']}</h1>
         <p class="lede">{t['lede']}</p>
+        {picker(t)}
         <div class="ctas" data-dock-anchor>{btn_wa(t, t['wa'], msg, extra='data-wa-next')}{btn_call(t, t['call_long'], 'btn btn--ghost btn--glass')}</div>
       </div>
       <ol class="stops" aria-label="{t['times_note']}">{stops}</ol>
@@ -145,6 +146,19 @@ def hero(t, root):
   </div>
   <a class="skip-journey" href="#this-week">{t['skip_journey']} ↓</a>
 </section>"""
+
+
+def picker(t):
+    """Coach or air, and the four tiers, right in the first screen. Prices are the lowest sharing price, without meals."""
+    tiers = "".join(
+        f'<button type="button" data-pick="{x["id"]}" data-bus="{x["bus"]}" data-air="{x["air"]}" aria-pressed="false">'
+        f'<span>{t["tier_names"][x["id"]]}</span><small><span class="num">{x3d.tier_range(x)}</span><span class="sep"> · </span><b class="num" data-pick-price>AED {aed(x["bus"])}</b></small></button>'
+        for x in x3d.TIERS)
+    return f"""<div class="pick" role="group" aria-label="{t['pick_label']}">
+          <div class="pick-mode"><button type="button" data-mode="bus" aria-pressed="true">{t['by_coach']}</button><button type="button" data-mode="air" aria-pressed="false">{t['by_air']}</button></div>
+          <div class="pick-tiers">{tiers}</div>
+          <a class="pick-walk" href="#distance" data-pick-walk>{t['pick_walk']} <span aria-hidden="true">↓</span></a>
+        </div>"""
 
 
 def board(t):

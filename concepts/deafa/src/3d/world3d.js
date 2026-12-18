@@ -142,6 +142,7 @@ function lights(scene, { sun = [60, 120, 40], size = 160, intensity = 2.2, hemi 
 
 const pressed = (btns, on) => btns.forEach(b => b.setAttribute("aria-pressed", String(b === on)));
 const nf = new Intl.NumberFormat("en-AE");
+const fmtD = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : nf.format(m) + " m";
 
 /* ================================================================== DRONE */
 function drone(el, opts) {
@@ -251,10 +252,10 @@ function drone(el, opts) {
   }
 
   // hotel buildings + route tubes + walker
-  const tierCol = { bronze: PAL.clay, silver: PAL.navy };
+  const tierCol = { budget: 0x6f6a62, bronze: PAL.clay, silver: PAL.navy, gold: 0xb8892f };
   hotels.forEach(h => {
     const g = new Group(); g.position.copy(h.pos); scene.add(g);
-    const hh = h.stars === 3 ? 13 : 10;
+    const hh = { budget: 7, bronze: 10, silver: 13, gold: 17 }[h.tier] || 10;
     const b = new Mesh(new BoxGeometry(6.4, hh, 6.4), mat(0xfaf6ef)); b.position.y = hh / 2; b.castShadow = b.receiveShadow = true; g.add(b);
     const cap = new Mesh(new BoxGeometry(6.6, .7, 6.6), mat(tierCol[h.tier])); cap.position.y = hh + .35; g.add(cap);
     for (let f = 1; f < hh - 1; f += 1.6) { const st = new Mesh(new BoxGeometry(6.5, .18, 6.5), mat(0xd9ccb7)); st.position.y = f; g.add(st); }
@@ -265,7 +266,7 @@ function drone(el, opts) {
     const tube = new Mesh(new TubeGeometry(path, segs, .9, 6, false), new MeshBasicMaterial({ color: tierCol[h.tier] }));
     tube.geometry.setDrawRange(0, 0);
     h.tube = tube; h.path = path; h.segs = segs; scene.add(tube);
-    h.lab = S.label(`${h.name} · ${h.dist} m`, h.pos.clone().setY(hh + 4), "x3d-label--" + h.tier);
+    h.lab = S.label(`${h.name} · ${fmtD(h.dist)}`, h.pos.clone().setY(hh + 4), "x3d-label--" + h.tier);
     h.lab.show = false;
   });
   S.label(D.s.haram, new Vector3(0, 15, -6), "x3d-label--place");
@@ -289,7 +290,7 @@ function drone(el, opts) {
   const minutes = (m, speed) => Math.round(m / speed);
   const showHud = h => {
     ui.name.textContent = h.name;
-    ui.dist.textContent = nf.format(h.dist) + " m";
+    ui.dist.textContent = fmtD(h.dist);
     ui.walk.textContent = "≈ " + minutes(h.dist, 75) + " " + D.s.min;
     ui.slow.textContent = "≈ " + minutes(h.dist, 45) + " " + D.s.min;
   };
@@ -306,7 +307,7 @@ function drone(el, opts) {
       const drawn = Math.floor(k * h.segs) * 6 * 6;
       h.tube.geometry.setDrawRange(total - Math.min(total, drawn), Math.min(total, drawn));
       ui.meter.style.setProperty("--k", k.toFixed(3));
-      ui.meter.querySelector("b").textContent = nf.format(Math.round(k * h.dist)) + " m";
+      ui.meter.querySelector("b").textContent = fmtD(Math.round(k * h.dist));
     }, () => { walker.visible = true; });
   };
   const select = (h, { fly = true } = {}) => {
@@ -316,9 +317,9 @@ function drone(el, opts) {
     el.classList.remove("comparing");
     [...ui.hotelsBox.querySelectorAll("button")].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.h === h.id)));
     showHud(h);
-    const mid = h.pos.clone().multiplyScalar(.5);
+    const mid = h.pos.clone().multiplyScalar(.62);
     const az = Math.atan2(h.pos.x, h.pos.z) + .55;
-    const dist = 70 + h.dist / 10 * .9;
+    const dist = 70 + h.dist / 10 * 1.15;
     walker.visible = false;
     if (fly) S.fly({ x: mid.x, y: 0, z: mid.z, az, pol: .72, dist }, 2.1, () => walk(h));
     else walk(h);
@@ -328,7 +329,7 @@ function drone(el, opts) {
     hotels.filter(h => h.tier === tier).forEach(h => {
       const b = document.createElement("button");
       b.type = "button"; b.dataset.h = h.id; b.setAttribute("aria-pressed", "false");
-      b.innerHTML = `<span>${h.name}</span><small>${h.dist} m · ${"★".repeat(h.stars)}</small>`;
+      b.innerHTML = `<span>${h.name}</span><small>${fmtD(h.dist)}${h.stars ? " · " + "★".repeat(h.stars) : ""}</small>`;
       b.addEventListener("click", () => select(h));
       ui.hotelsBox.appendChild(b);
     });
@@ -345,19 +346,19 @@ function drone(el, opts) {
     pressed(ui.tiers, null);
     [...ui.hotelsBox.querySelectorAll("button")].forEach(b => b.setAttribute("aria-pressed", "false"));
     hotels.forEach(h => { h.tube.visible = true; h.lab.show = true; h.tube.geometry.setDrawRange(0, 0); });
-    S.fly({ x: 0, y: 0, z: 4, az: .2, pol: .32, dist: 190, lift: .05 }, 2, () => {
-      S.tween(opts.reduce() ? .01 : 2.4, k => hotels.forEach(h => {
+    S.fly({ x: 16, y: 0, z: 22, az: .2, pol: .28, dist: 340, lift: .05 }, 2, () => {
+      S.tween(opts.reduce() ? .01 : 4, k => hotels.forEach(h => {
         const total = h.tube.geometry.index.count;
         // all routes grow at the same walking speed, so the shorter one finishes first
-        const kk = clamp(k * 900 / h.dist);
+        const kk = clamp(k * 1500 / h.dist);
         const drawn = Math.floor(kk * h.segs) * 36;
         h.tube.geometry.setDrawRange(total - Math.min(total, drawn), Math.min(total, drawn));
       }));
     });
     ui.name.textContent = D.s.compare_name;
-    ui.dist.textContent = hotels.map(h => h.dist).sort((a, b) => a - b).join(" / ") + " m";
-    ui.walk.textContent = "≈ " + minutes(500, 75) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 75) + " " + D.s.min;
-    ui.slow.textContent = "≈ " + minutes(500, 45) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 45) + " " + D.s.min;
+    ui.dist.textContent = fmtD(Math.min(...hotels.map(h => h.dist))) + " – " + fmtD(Math.max(...hotels.map(h => h.dist)));
+    ui.walk.textContent = "≈ " + minutes(Math.min(...hotels.map(h => h.dist)), 75) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 75) + " " + D.s.min;
+    ui.slow.textContent = "≈ " + minutes(Math.min(...hotels.map(h => h.dist)), 45) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 45) + " " + D.s.min;
   });
 
   S.onResize = (w) => { S.orb.dist *= 1; S.camera.fov = w < 640 ? 50 : 38; S.camera.updateProjectionMatrix(); };
@@ -368,9 +369,11 @@ function drone(el, opts) {
   let started = false;
   new IntersectionObserver(es => {
     if (started || !es[0].isIntersecting) return; started = true;
-    const def = ui.tiers.find(b => b.dataset.tier === D.start) || ui.tiers[0];
+    const want = window.__deafaTier || D.start;
+    const def = ui.tiers.find(b => b.dataset.tier === want) || ui.tiers[0];
     def.click();
   }, { threshold: .45 }).observe(el);
+  document.addEventListener("deafa:tier", e => { if (!started) return; const b = ui.tiers.find(x => x.dataset.tier === e.detail.tier); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); });
   // idle drift so the city feels alive while you read
   S.updaters.push(dt => { if (!S.drag && !S.tweens.length && !opts.reduce()) { S.orb.az += dt * .03; return true; } return false; });
 }

@@ -68,6 +68,34 @@
     }));
   }
 
+  /* ---------- hero picker: coach or air, and the four tiers ---------- */
+  const pick = $(".pick");
+  if (pick) {
+    const modes = $$("[data-mode]", pick), tiers = $$("[data-pick]", pick);
+    const from = $("[data-hero-from]"), walk = $("[data-pick-walk]", pick);
+    const heroWa = $(".hero-copy .btn--wa");
+    const nf = new Intl.NumberFormat("en-AE");
+    let mode = "bus", tier = null;
+    const names = { budget: "Budget", bronze: "Bronze", silver: "Silver", gold: "Gold" };
+    const tell = () => { if (tier) { window.__deafaTier = tier; document.dispatchEvent(new CustomEvent("deafa:tier", { detail: { tier } })); } };
+    const upd = () => {
+      modes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      tiers.forEach(b => {
+        b.setAttribute("aria-pressed", String(b.dataset.pick === tier));
+        $("[data-pick-price]", b).textContent = "AED " + nf.format(+b.dataset[mode]);
+      });
+      const chosen = tiers.find(b => b.dataset.pick === tier);
+      const low = Math.min(...tiers.map(b => +b.dataset[mode]));
+      if (from) from.textContent = "AED " + nf.format(chosen ? +chosen.dataset[mode] : low);
+      pick.classList.toggle("has-tier", !!tier);
+      if (heroWa) heroWa.href = wa(`Assalamu alaikum. I would like ${tier ? names[tier] + " " : ""}Umrah ${mode === "air" ? "by air (Thursday flight)" : "by coach (Wednesday departure)"}. Which dates have seats?`);
+    };
+    modes.forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; upd(); }));
+    tiers.forEach(b => b.addEventListener("click", () => { tier = tier === b.dataset.pick ? null : b.dataset.pick; upd(); tell(); }));
+    walk?.addEventListener("click", tell);
+    upd();
+  }
+
   /* ---------- journey: one scroll-driven scene ---------- */
   const journey = $(".journey");
   if (journey) {
