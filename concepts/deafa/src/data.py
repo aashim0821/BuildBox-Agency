@@ -89,6 +89,8 @@ EN = dict(
     s1_k="This week", s1_h="Every Umrah starts with <em>one message.</em>",
     s1_lede="Tell us the date and how many of you are travelling. We reply with prices for your room and the seats left.",
     b_date="Departure", b_mode="Travel", b_from="Boards", b_price="From", b_ask="Ask",
+    veh_bus="A Deafa coach on the road", veh_air="A plane above the clouds",
+    veh_bus_cap="Every Wednesday. Sharjah 8:00, Dubai 9:00. Makkah by Thursday.", veh_air_cap="Every Thursday. About 7 hours door to hotel, 2 days saved.",
     mode_bus="Coach", mode_air="Flight", from_bus="Sharjah 8:00 · Dubai 9:00", back="Back", from_air="Times on booking",
     hold="Hold a seat",
 
@@ -193,6 +195,8 @@ AR = dict(
     s1_k="هذا الأسبوع", s1_h="كل عمرة تبدأ <em>برسالة واحدة.</em>",
     s1_lede="أخبرنا بالموعد وعدد المسافرين، ونرد عليك بأسعار غرفتك والمقاعد المتبقية.",
     b_date="الموعد", b_mode="السفر", b_from="الصعود", b_price="ابتداءً من", b_ask="اسأل",
+    veh_bus="حافلة ديفا على الطريق", veh_air="طائرة فوق السحاب",
+    veh_bus_cap="كل أربعاء. الشارقة 8:00، دبي 9:00. مكة يوم الخميس.", veh_air_cap="كل خميس. نحو 7 ساعات من الباب إلى الفندق، وتوفير يومين.",
     mode_bus="حافلة", mode_air="طيران", from_bus="الشارقة 8:00 · دبي 9:00", back="العودة", from_air="المواعيد عند الحجز",
     hold="احجز مقعداً",
 

@@ -28,7 +28,7 @@ S = {
         price_note="Bronze by coach, with meals",
         x_k="Coach or flight", x_h="Leave together. See who <em>arrives</em> first.",
         x_lede="The coach is the gentle-on-the-wallet way; the flight saves about a day each way. Press play, or drag sideways to move through the trip.",
-        play="Play the trip", follow="Ride along", coach="By coach", flight="By flight", from_="from",
+        play="Play the trip", follow="Ride the coach", follow_air="Ride the flight", coach="By coach", flight="By flight", from_="from",
         bus_road="On the road", air_airport="At the airport", air_flying="In the air", air_transfer="Transfer to Makkah", arrived="Arrived in Makkah",
         at_border="Crossing at Al Ghuwaifat", at_riyadh="Rest stop near Riyadh", at_meeqat="Ihram at the Meeqat",
         bus_total="≈ 26 h to the hotel", air_total="≈ 7 h door to hotel",
@@ -56,7 +56,7 @@ S = {
         price_note="البرونزية بالحافلة مع الوجبات",
         x_k="حافلة أم طيران", x_h="انطلقوا معاً، وانظر من <em>يصل</em> أولاً.",
         x_lede="الحافلة أرحم بالميزانية، والطيران يوفّر نحو يوم في كل اتجاه. اضغط تشغيل، أو اسحب جانباً للتنقل في الرحلة.",
-        play="شغّل الرحلة", follow="رافق الحافلة", coach="بالحافلة", flight="بالطيران", from_="من",
+        play="شغّل الرحلة", follow="رافق الحافلة", follow_air="رافق الطائرة", coach="بالحافلة", flight="بالطيران", from_="من",
         bus_road="على الطريق", air_airport="في المطار", air_flying="في الجو", air_transfer="الانتقال إلى مكة", arrived="الوصول إلى مكة",
         at_border="العبور من الغويفات", at_riyadh="استراحة قرب الرياض", at_meeqat="الإحرام من الميقات",
         bus_total="≈ 26 ساعة حتى الفندق", air_total="≈ 7 ساعات من البيت إلى الفندق",
@@ -262,7 +262,7 @@ def route(lang, sid="coach-or-flight"):
       {view(s, s['drag_time'])}
       <div class="x3d-clock" aria-hidden="true"><b class="num" data-hud-clock>09:00</b><span data-hud-day>{s['days'][0]}</span></div>
       <div class="x3d-panel x3d-panel--route">
-        <div class="x3d-acts"><button type="button" class="btn btn--dark btn--sm x3d-play" data-act="play" aria-pressed="false"><span aria-hidden="true">▶</span> {s['play']}</button><button type="button" class="btn btn--ghost btn--sm x3d-follow" data-act="follow" aria-pressed="false">{s['follow']}</button></div>
+        <div class="x3d-acts"><button type="button" class="btn btn--dark btn--sm x3d-play" data-act="play" aria-pressed="false"><span aria-hidden="true">▶</span> {s['play']}</button><button type="button" class="btn btn--ghost btn--sm x3d-follow" data-act="follow" data-ride="bus" aria-pressed="false"><svg aria-hidden="true"><use href="#i-bus"/></svg>{s['follow']}</button><button type="button" class="btn btn--ghost btn--sm x3d-follow" data-act="follow" data-ride="air" aria-pressed="false"><svg aria-hidden="true"><use href="#i-plane"/></svg>{s['follow_air']}</button></div>
         <div class="lane lane--bus" data-lane="bus"><div class="lane-h"><b>{s['coach']}</b><span>{s['from_']} <b class="num">AED {aed(b)}</b></span></div><div class="bar"><i></i></div><div class="lane-f"><span data-hud-busst>{s['bus_road']}</span><span class="num" data-hud-buskm>0 km</span></div><p class="small">{s['bus_total']} · {s['bus_ihram']}</p></div>
         <div class="lane lane--air" data-lane="air"><div class="lane-h"><b>{s['flight']}</b><span>{s['from_']} <b class="num">AED {aed(a)}</b></span></div><div class="bar"><i></i></div><div class="lane-f"><span data-hud-airst>{s['air_airport']}</span></div><p class="small">{s['air_total']} · {s['air_ihram']}</p></div>
       </div>

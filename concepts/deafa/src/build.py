@@ -14,6 +14,7 @@ from urllib.parse import quote
 from data import AR, EN, PACKAGES, ROOMS, TEL, TEL_SHOWN, TODAY, WA, aed, departures
 from scene import scene
 import x3d
+import vehicles
 
 SITE = pathlib.Path(__file__).resolve().parent.parent / "site"
 AR_DAYS = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
@@ -36,6 +37,8 @@ ICONS = """<svg width="0" height="0" style="position:absolute" aria-hidden="true
 <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.5 15l-1.4 5 5.2-1.4A9.9 9.9 0 1 0 12.04 2Zm0 18.1a8.2 8.2 0 0 1-4.2-1.15l-.3-.18-3.1.82.83-3-.2-.31a8.2 8.2 0 1 1 6.97 3.82Zm4.5-6.14c-.25-.12-1.46-.72-1.69-.8-.23-.08-.39-.12-.55.12-.16.25-.63.8-.78.96-.14.16-.29.18-.53.06a6.7 6.7 0 0 1-3.34-2.92c-.25-.43.25-.4.72-1.34.08-.16.04-.3-.02-.42l-.75-1.82c-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.65.3 2.73 2.73 0 0 0-.85 2.03 4.74 4.74 0 0 0 1 2.52 10.86 10.86 0 0 0 4.16 3.67c1.55.67 2.16.73 2.93.61.47-.07 1.46-.6 1.67-1.17.2-.58.2-1.07.14-1.17-.06-.1-.22-.16-.47-.28Z"/></symbol>
 <symbol id="i-call" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 7 7L16 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-bus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="14" rx="3"/><path d="M4 11h16M8 21v-3.5M16 21v-3.5"/></g><circle cx="8" cy="14.5" r="1" fill="currentColor"/><circle cx="16" cy="14.5" r="1" fill="currentColor"/></symbol>
+<symbol id="i-plane" viewBox="0 0 24 24"><path fill="currentColor" d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2 1.5V21l3.5-1 3.5 1v-1.5L13 18v-5z" transform="rotate(90 12 12)"/></symbol>
 <symbol id="i-globe" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 0c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9m0-18C9.5 5.6 8.3 8.6 8.3 12s1.2 6.4 3.7 9M3.5 9h17M3.5 15h17"/></symbol>
 <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c.6 4.6 2.3 7.4 7.5 8-5.2.6-6.9 3.4-7.5 8-.6-4.6-2.3-7.4-7.5-8 5.2-.6 6.9-3.4 7.5-8Z"/></symbol>
 </svg>"""
@@ -187,11 +190,11 @@ def board(t):
         bus = mode == "bus"
         price = "899" if bus else "2,049"
         msg = f"Assalamu alaikum. I would like to reserve the Umrah {'coach' if bus else 'flight'} on {d.strftime('%A %-d %B %Y')}. Which rooms are left?"
-        rows += f"""<li class="row reveal"><span class="r-date num">{dfmt(d, t)}{f'<small>{t["back"]} {dfmt(d + dt.timedelta(days=10), t)}</small>' if bus else ''}</span><span class="r-mode {mode}">{t['mode_bus'] if bus else t['mode_air']}</span><span class="r-from">{t['from_bus'] if bus else t['from_air']}</span><span class="r-price"><small>{t['b_price']}</small> <b class="num">AED {price}</b></span><a class="r-go" href="{wa(msg)}" aria-label="{t['hold']}: {dfmt(d, t, 'long')}"><span>{t['hold']}</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>"""
+        rows += f"""<li class="row reveal" data-row-mode="{mode}"><span class="r-date num">{dfmt(d, t)}{f'<small>{t["back"]} {dfmt(d + dt.timedelta(days=10), t)}</small>' if bus else ''}</span><span class="r-mode {mode}"><svg aria-hidden="true"><use href="#i-{'bus' if bus else 'plane'}"/></svg>{t['mode_bus'] if bus else t['mode_air']}</span><span class="r-from">{t['from_bus'] if bus else t['from_air']}</span><span class="r-price"><small>{t['b_price']}</small> <b class="num">AED {price}</b></span><a class="r-go" href="{wa(msg)}" aria-label="{t['hold']}: {dfmt(d, t, 'long')}"><span>{t['hold']}</span><svg aria-hidden="true"><use href="#i-arrow"/></svg></a></li>"""
     return f"""<section class="dark" id="this-week" aria-labelledby="h-s1">
   <div class="wrap">
     <div class="split">
-      <div class="sec-head reveal"><p class="eyebrow"><span class="idx">(01)</span> {t['s1_k']}</p><h2 class="h2" id="h-s1">{t['s1_h']}</h2><p class="lede">{t['s1_lede']}</p></div>
+      <div class="sec-head reveal"><p class="eyebrow"><span class="idx">(01)</span> {t['s1_k']}</p><h2 class="h2" id="h-s1">{t['s1_h']}</h2><p class="lede">{t['s1_lede']}</p>{vehicles.vignette(t)}</div>
       <div class="board"><div class="board-h" aria-hidden="true"><span>{t['b_date']}</span><span>{t['b_mode']}</span><span>{t['b_from']}</span><span>{t['b_price']}</span><span></span></div><ol>{rows}</ol></div>
     </div>
   </div>

@@ -68,6 +68,51 @@
     }));
   }
 
+  /* ---------- menu links glide to their section instead of jumping ---------- */
+  const glide = (y, done) => {
+    const y0 = scrollY, d = y - y0;
+    if (reduce || Math.abs(d) < 2) { scrollTo(0, y); done && done(); return; }
+    const T = Math.min(1400, Math.max(650, Math.abs(d) * .12)), t0 = performance.now();
+    const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    let stop = false; const cancel = () => { stop = true; };
+    addEventListener("wheel", cancel, { once: true, passive: true }); addEventListener("touchstart", cancel, { once: true, passive: true });
+    const step = now => {
+      if (stop) return;
+      const k = Math.min(1, (now - t0) / T);
+      scrollTo(0, y0 + d * ease(k));
+      k < 1 ? requestAnimationFrame(step) : (removeEventListener("wheel", cancel), removeEventListener("touchstart", cancel), done && done());
+    };
+    requestAnimationFrame(step);
+  };
+  document.addEventListener("click", e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const id = decodeURIComponent(a.getAttribute("href").slice(1));
+    const el = id && document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    const hdr = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--hdr")) || 68;
+    const y = Math.max(0, el.getBoundingClientRect().top + scrollY - hdr - 16);
+    glide(y, () => {
+      history.pushState(null, "", "#" + id);
+      if (!el.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA)$/.test(el.tagName)) el.setAttribute("tabindex", "-1");
+      el.focus({ preventScroll: true });
+    });
+  });
+
+  /* ---------- coach or air: one choice for the whole page ---------- */
+  const setMode = (m, quiet) => {
+    root.dataset.mode = m;
+    $$("button[data-mode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === m)));
+    if (!quiet) document.dispatchEvent(new CustomEvent("deafa:mode", { detail: { mode: m } }));
+  };
+  window.__deafaMode = () => root.dataset.mode;
+  setMode("bus", true);
+  document.addEventListener("click", e => { const b = e.target.closest("button[data-mode]"); if (b) setMode(b.dataset.mode); });
+  const veh = $("[data-veh]");
+  if (veh && "IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => veh.classList.toggle("on", e.isIntersecting))).observe(veh);
+  else veh?.classList.add("on");
+
   /* ---------- hero picker: coach or air, and the four tiers ---------- */
   const pick = $(".pick");
   if (pick) {
@@ -81,7 +126,6 @@
     const names = { budget: "Budget", bronze: "Bronze", silver: "Silver", gold: "Gold" };
     const tell = () => { if (tier) { window.__deafaTier = tier; document.dispatchEvent(new CustomEvent("deafa:tier", { detail: { tier } })); } };
     const upd = () => {
-      modes.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
       tiers.forEach(b => {
         b.setAttribute("aria-pressed", String(b.dataset.pick === tier));
         $("[data-pick-price]", b).textContent = "AED " + nf.format(price(b));
@@ -93,7 +137,7 @@
       pick.classList.toggle("has-tier", !!tier);
       if (heroWa) heroWa.href = wa(`Assalamu alaikum. I would like ${tier ? names[tier] + " " : ""}Umrah ${mode === "air" ? "by air (Thursday flight)" : "by coach (Wednesday departure)"}${meals ? ", with meals" : ""}. Which dates have seats?`);
     };
-    modes.forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; upd(); }));
+    document.addEventListener("deafa:mode", e => { mode = e.detail.mode; upd(); });
     mealsBtn?.addEventListener("click", () => { meals = !meals; upd(); });
     tiers.forEach(b => b.addEventListener("click", () => {
       tier = tier === b.dataset.pick ? null : b.dataset.pick; upd(); tell();

@@ -151,6 +151,12 @@ function lights(scene, { sun = [60, 120, 40], size = 160, intensity = 2.2, hemi 
   return { h, d };
 }
 
+// paint a small texture on a canvas: floor tiles, the view from the window, the prayer mat
+const canvasTex = (w, h, draw) => {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  draw(c.getContext("2d"), w, h);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t;
+};
 const pressed = (btns, on) => btns.forEach(b => b.setAttribute("aria-pressed", String(b === on)));
 const nf = new Intl.NumberFormat("en-AE");
 const fmtD0 = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : nf.format(m) + " m";
@@ -461,10 +467,19 @@ function room(el, opts) {
   const L = lights(scene, { sun: [-3, 6, -9], size: 6, intensity: 1.6, hemi: .6 });
   const lamp = new PointLight(0xffd9a6, 6, 9, 1.6); lamp.position.set(0, 2.5, .5); scene.add(lamp);
 
-  const floor = new Mesh(new BoxGeometry(W, .1, Dp), mat(0xd9c6a8)); floor.position.y = -.05; floor.receiveShadow = true; scene.add(floor);
-  // floor tiles
-  for (let x = -W / 2 + .5; x < W / 2; x += 1) { const l = new Mesh(new BoxGeometry(.012, .002, Dp), mat(0xc8b291)); l.position.set(x, .001, 0); scene.add(l); }
-  for (let z = -Dp / 2 + .5; z < Dp / 2; z += 1) { const l = new Mesh(new BoxGeometry(W, .002, .012), mat(0xc8b291)); l.position.set(0, .001, z); scene.add(l); }
+  // marble-look floor, 50 cm tiles
+  const floorTex = canvasTex(512, 640, (g, w, h) => {
+    let a = 5; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 8; x++) {
+      const l = 84 + r() * 5; g.fillStyle = `hsl(36 30% ${l}%)`; g.fillRect(x * 64, y * 64, 64, 64);
+    }
+    g.strokeStyle = "rgba(150,125,95,.18)"; g.lineWidth = 1.2;
+    for (let i = 0; i < 26; i++) { g.beginPath(); const x0 = r() * w, y0 = r() * h; g.moveTo(x0, y0); g.bezierCurveTo(x0 + r() * 80 - 40, y0 + r() * 80, x0 + r() * 120 - 60, y0 + r() * 120, x0 + r() * 160 - 80, y0 + r() * 160); g.stroke(); }
+    g.fillStyle = "#c2ab88";
+    for (let x = 0; x <= 8; x++) g.fillRect(x * 64 - 1, 0, 2, h);
+    for (let y = 0; y <= 10; y++) g.fillRect(0, y * 64 - 1, w, 2);
+  });
+  const floor = new Mesh(new BoxGeometry(W, .1, Dp), new MeshLambertMaterial({ map: floorTex })); floor.position.y = -.05; floor.receiveShadow = true; scene.add(floor);
   const wallM = mat(0xf6f1e8, { side: DoubleSide });
   const walls = [
     { m: new Mesh(new BoxGeometry(W, H, .1), wallM), p: [0, H / 2, -Dp / 2 - .05], n: new Vector3(0, 0, 1) },
@@ -474,11 +489,37 @@ function room(el, opts) {
   ];
   walls.forEach(w => { w.m.position.set(...w.p); w.m.receiveShadow = true; w.items = []; scene.add(w.m); });
   // window with a city glimpse, in the back wall
-  const win = new Mesh(new PlaneGeometry(1.6, 1.2), new MeshBasicMaterial({ color: 0xdcebf2 })); win.position.set(0, 1.7, -Dp / 2 + .045); scene.add(win);
-  const tw = new Mesh(new BoxGeometry(.12, .8, .01), new MeshBasicMaterial({ color: 0xb9c3c6 })); tw.position.set(.35, 1.5, -Dp / 2 + .05); scene.add(tw);
-  const twc = new Mesh(new BoxGeometry(.2, .2, .01), new MeshBasicMaterial({ color: 0xa8b4b7 })); twc.position.set(.35, 1.98, -Dp / 2 + .05); scene.add(twc);
-  const frame = new Mesh(new BoxGeometry(1.72, 1.32, .06), mat(0x8b7a66)); frame.position.set(0, 1.7, -Dp / 2 - .01); scene.add(frame);
-  [-1, 1].forEach(sd => { const cu = new Mesh(new BoxGeometry(.45, 1.7, .08), mat(0xb5845e)); cu.position.set(sd * 1.05, 1.55, -Dp / 2 + .1); cu.castShadow = true; scene.add(cu); });
+  // the view from the window: Makkah at dusk, the clock tower lit
+  const viewTex = canvasTex(480, 360, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#2f3d66"); sky.addColorStop(.55, "#b9839a"); sky.addColorStop(1, "#f0b27a");
+    g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    let a = 9; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+    // far hills, then the city
+    g.fillStyle = "#6d5a72"; g.beginPath(); g.moveTo(0, 250); for (let x = 0; x <= w; x += 40) g.lineTo(x, 225 + r() * 30); g.lineTo(w, h); g.lineTo(0, h); g.fill();
+    for (let x = -10; x < w; x += 26 + r() * 20) {
+      const bw = 22 + r() * 30, bh = 40 + r() * 90; g.fillStyle = "#4b3f58"; g.fillRect(x, h - bh, bw, bh);
+      g.fillStyle = "rgba(255,214,150,.85)"; for (let i = 0; i < 6; i++) if (r() < .5) g.fillRect(x + 4 + r() * (bw - 8), h - bh + 6 + r() * (bh - 12), 3, 4);
+    }
+    // the clock tower
+    const cx = 330;
+    g.fillStyle = "#3b3249"; g.fillRect(cx - 44, 170, 88, 190); g.fillRect(cx - 30, 70, 60, 110); g.fillRect(cx - 20, 40, 40, 40);
+    g.beginPath(); g.moveTo(cx - 6, 40); g.lineTo(cx, -4); g.lineTo(cx + 6, 40); g.fill();
+    g.shadowColor = "#9ff0c0"; g.shadowBlur = 18; g.fillStyle = "#c9f7da"; g.beginPath(); g.arc(cx, 112, 22, 0, Math.PI * 2); g.fill();
+    g.shadowBlur = 0; g.strokeStyle = "#2b5a44"; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, 112); g.lineTo(cx, 98); g.moveTo(cx, 112); g.lineTo(cx + 10, 116); g.stroke();
+    g.fillStyle = "#ffe7a8"; g.beginPath(); g.arc(cx, 4, 6, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "rgba(255,214,150,.9)"; for (let y = 190; y < 350; y += 14) for (let x = cx - 38; x < cx + 38; x += 12) if (r() < .55) g.fillRect(x, y, 4, 5);
+  });
+  const win = new Mesh(new PlaneGeometry(1.6, 1.2), new MeshBasicMaterial({ map: viewTex })); win.position.set(0, 1.7, -Dp / 2 + .045); scene.add(win);
+  const frame = new Mesh(new BoxGeometry(1.72, 1.32, .06), mat(0x6f5a46)); frame.position.set(0, 1.7, -Dp / 2 - .01); scene.add(frame);
+  const mull = new Mesh(new BoxGeometry(.04, 1.2, .05), mat(0x6f5a46)); mull.position.set(0, 1.7, -Dp / 2 + .05); scene.add(mull);
+  const sill = new Mesh(new BoxGeometry(1.8, .05, .18), mat(0xefe6d6)); sill.position.set(0, 1.08, -Dp / 2 + .09); scene.add(sill);
+  // soft curtains, gathered in folds
+  const curtM = mat(0xc49a72);
+  [-1, 1].forEach(sd => { for (let f = 0; f < 5; f++) { const cu = new Mesh(new BoxGeometry(.11, 1.9, .07), curtM); cu.position.set(sd * (.86 + f * .085), 1.5, -Dp / 2 + .1 + (f % 2) * .05); cu.castShadow = true; scene.add(cu); } });
+  const rail = new Mesh(new CylinderGeometry(.02, .02, 2.4, 8), mat(0x8b7a66)); rail.rotation.z = Math.PI / 2; rail.position.set(0, 2.47, -Dp / 2 + .13); scene.add(rail);
+  // skirting along the walls
+  const skM = mat(0x8a6a4c);
+  [[0, -Dp / 2 + .01, W, .02], [-W / 2 + .01, 0, .02, Dp]].forEach(([x, z, w, d]) => { const k = new Mesh(new BoxGeometry(w, .1, d), skM); k.position.set(x, .05, z); scene.add(k); });
   // door + bathroom door + wardrobe + desk with kettle
   const door = new Mesh(new BoxGeometry(.95, 2.1, .06), mat(0x8a6a4c)); door.position.set(1.3, 1.05, Dp / 2 - .01); scene.add(door);
   const bath = new Mesh(new BoxGeometry(.06, 2.1, .85), mat(0xa58466)); bath.position.set(W / 2 - .01, 1.05, 1.1); scene.add(bath);
@@ -486,31 +527,72 @@ function room(el, opts) {
   const desk = new Mesh(new BoxGeometry(1, .06, .5), mat(0x8a6a4c)); desk.position.set(-.6, .75, Dp / 2 - .3); desk.castShadow = true; scene.add(desk);
   const tv = new Mesh(new BoxGeometry(.9, .52, .04), mat(0x1c1c1e)); tv.position.set(-.6, 1.5, Dp / 2 - .03); scene.add(tv);
   const ac = new Mesh(new BoxGeometry(.9, .28, .22), mat(0xffffff)); ac.position.set(-1.1, 2.45, -Dp / 2 + .12); scene.add(ac);
-  const prayer = new Mesh(new BoxGeometry(.65, .01, 1.15), mat(PAL.green)); prayer.position.set(.95, .006, 1.25); prayer.receiveShadow = true; scene.add(prayer);
+  const matTex = canvasTex(128, 224, (g, w, h) => {
+    g.fillStyle = "#1b6a45"; g.fillRect(0, 0, w, h);
+    g.strokeStyle = "#d8b26a"; g.lineWidth = 4; g.strokeRect(8, 8, w - 16, h - 16);
+    g.lineWidth = 2; g.strokeRect(16, 16, w - 32, h - 32);
+    g.fillStyle = "#145338"; g.beginPath(); g.moveTo(28, 200); g.lineTo(28, 80); g.quadraticCurveTo(64, 18, 100, 80); g.lineTo(100, 200); g.fill();
+    g.strokeStyle = "#d8b26a"; g.beginPath(); g.moveTo(28, 200); g.lineTo(28, 80); g.quadraticCurveTo(64, 18, 100, 80); g.lineTo(100, 200); g.stroke();
+    g.fillStyle = "#d8b26a"; for (let y = 110; y < 190; y += 18) { g.beginPath(); g.arc(64, y, 4, 0, Math.PI * 2); g.fill(); }
+  });
+  const prayer = new Mesh(new BoxGeometry(.65, .01, 1.15), [mat(PAL.green), mat(PAL.green), new MeshLambertMaterial({ map: matTex }), mat(PAL.green), mat(PAL.green), mat(PAL.green)]); prayer.position.set(.95, .006, 1.25); prayer.receiveShadow = true; scene.add(prayer);
   walls[1].items.push(door, desk, tv); walls[3].items.push(bath);
   const qibla = S.label(D.s.qibla, new Vector3(.95, .1, .6), "x3d-label--sm");
 
-  // beds
-  const bedGeo = { base: new BoxGeometry(.95, .3, 2), mat: new BoxGeometry(.9, .2, 1.94), head: new BoxGeometry(.97, .9, .08), pil: new BoxGeometry(.6, .12, .35), blank: new BoxGeometry(.92, .06, 1.2) };
+  // beds: wooden frame on legs, upholstered headboard with a reading light, duvet and a folded throw
+  const G = {
+    frame: new BoxGeometry(.98, .16, 2.02), leg: new BoxGeometry(.07, .2, .07), mat: new BoxGeometry(.9, .2, 1.94),
+    head: new BoxGeometry(1.0, .95, .08), tuft: new BoxGeometry(.28, .62, .04), pil: new BoxGeometry(.62, .13, .36),
+    duvet: new BoxGeometry(.98, .07, 1.25), drop: new BoxGeometry(.98, .22, .04), throw: new BoxGeometry(.985, .05, .3),
+    lampShade: new CylinderGeometry(.07, .1, .12, 12), bag: new BoxGeometry(.42, .62, .24), handle: new BoxGeometry(.2, .04, .04)
+  };
+  const wood = mat(0x5e4532), sheet = mat(0xfbfaf6), shade = new MeshBasicMaterial({ color: 0xffe3b3 });
+  const DUVET = [0xe7d8c0, 0xd9c7aa, 0xece1cf, 0xdfd0b8], THROW = [PAL.clay2, PAL.navy, 0x3d6b4f, 0x8a3b24];
+  const makePerson = i => {
+    const who = new Group();
+    const robe = [0xf7f5f0, 0x2f3e55, 0xf4f1ea, 0x6b4f3f][i % 4], skin = [0xc89a74, 0xb07a55, 0xd8ab85, 0x8a5a3c][i % 4];
+    const hijab = i % 2 === 1;
+    const rm = mat(robe), sm = mat(skin);
+    const torso = new Mesh(new CapsuleGeometry(.16, .34, 4, 12), rm); torso.position.y = .86; torso.scale.set(1, 1, .8); who.add(torso);
+    [-1, 1].forEach(sd => {
+      const arm = new Mesh(new CapsuleGeometry(.055, .3, 4, 8), rm); arm.position.set(sd * .2, .82, .06); arm.rotation.set(-.55, 0, sd * .12); who.add(arm);
+      const hand = new Mesh(new SphereGeometry(.05, 10, 8), sm); hand.position.set(sd * .18, .7, .2); who.add(hand);
+      const leg = new Mesh(new CapsuleGeometry(.075, .38, 4, 8), rm); leg.rotation.x = Math.PI / 2; leg.position.set(sd * .085, .6, .3); who.add(leg);
+      const foot = new Mesh(new SphereGeometry(.06, 10, 8), sm); foot.scale.set(1, .8, 1.4); foot.position.set(sd * .085, .6, .56); who.add(foot);
+    });
+    const neck = new Mesh(new CylinderGeometry(.05, .06, .08, 10), sm); neck.position.y = 1.16; who.add(neck);
+    const head = new Mesh(new SphereGeometry(.12, 18, 14), sm); head.position.y = 1.3; who.add(head);
+    if (hijab) {
+      const scarf = new Mesh(new SphereGeometry(.14, 18, 14), mat([0x2a3a57, 0x7a4b3a][i % 2 ? 0 : 1])); scarf.position.set(0, 1.31, -.015); scarf.scale.set(1, 1.08, 1); who.add(scarf);
+      const drape = new Mesh(new ConeGeometry(.2, .26, 16, 1, true), scarf.material); drape.position.y = 1.11; who.add(drape);
+      const face = new Mesh(new SphereGeometry(.1, 14, 10), sm); face.position.set(0, 1.29, .06); face.scale.set(.85, 1, .6); who.add(face);
+    } else {
+      const cap = new Mesh(new SphereGeometry(.125, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), mat(0xffffff)); cap.position.y = 1.33; who.add(cap);
+    }
+    who.position.set(0, 0, -.25);
+    who.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return who;
+  };
   const makeBed = i => {
     const g = new Group();
-    const b = new Mesh(bedGeo.base, mat(0x6d5541)); b.position.y = .15; g.add(b);
-    const m = new Mesh(bedGeo.mat, mat(0xfbfaf6)); m.position.y = .4; g.add(m);
-    const h = new Mesh(bedGeo.head, mat(PAL.navy)); h.position.set(0, .45, -1); g.add(h);
-    const p = new Mesh(bedGeo.pil, mat(0xffffff)); p.position.set(0, .56, -.72); g.add(p);
-    const bl = new Mesh(bedGeo.blank, mat([0xd9b28c, 0xc8693f, 0xb9a48a, 0xe2cfb0][i % 4])); bl.position.set(0, .53, .35); g.add(bl);
-    const bag = new Mesh(new BoxGeometry(.42, .62, .24), mat([0x2f4f7a, 0x8a3b24, 0x3d6b4f, 0x5b5560][i % 4])); bag.position.set(.62, .31, .7); bag.castShadow = true; g.add(bag);
-    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const f = new Mesh(G.frame, wood); f.position.y = .22; g.add(f);
+    [[-.44, -.94], [.44, -.94], [-.44, .94], [.44, .94]].forEach(([x, z]) => { const l = new Mesh(G.leg, wood); l.position.set(x, .1, z); g.add(l); });
+    const m = new Mesh(G.mat, sheet); m.position.y = .4; g.add(m);
+    const h = new Mesh(G.head, mat(PAL.navy)); h.position.set(0, .55, -1.02); g.add(h);
+    [-.32, 0, .32].forEach(x => { const t = new Mesh(G.tuft, mat(0x284873)); t.position.set(x, .62, -.97); g.add(t); });
+    const p = new Mesh(G.pil, mat(0xffffff)); p.position.set(0, .56, -.74); p.rotation.x = -.25; g.add(p);
+    const dv = new Mesh(G.duvet, mat(DUVET[i % 4])); dv.position.set(0, .53, .36); g.add(dv);
+    const dr = new Mesh(G.drop, dv.material); dr.position.set(0, .42, .98); g.add(dr);
+    const th = new Mesh(G.throw, mat(THROW[i % 4])); th.position.set(0, .57, .72); g.add(th);
+    // reading light on the headboard
+    const lamp = new Mesh(G.lampShade, shade); lamp.position.set(.36, 1.12, -.96); g.add(lamp);
+    const lit = new PointLight(0xffd7a0, 1.1, 2.6, 1.8); lit.position.set(.36, 1.0, -.8); g.add(lit);
+    const bag = new Mesh(G.bag, mat([0x2f4f7a, 0x8a3b24, 0x3d6b4f, 0x5b5560][i % 4])); bag.position.set(.62, .31, .7); g.add(bag);
+    const hd = new Mesh(G.handle, mat(0x222222)); hd.position.set(.62, .64, .7); g.add(hd);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = o.material !== shade; o.receiveShadow = true; } });
     g.userData.bag = bag;
     // the pilgrim who sleeps here, sitting up on the bed: you see who you share with
-    const who = new Group();
-    const robe = [0xf4f1ea, 0xe9e2d3, 0xf7f5f0, 0xdcd3c2][i % 4], skin = [0xc89a74, 0x9c6b4a, 0xd8ab85, 0x7d5238][i % 4];
-    const body = new Mesh(new CapsuleGeometry(.17, .42, 4, 10), mat(robe)); body.position.y = .86; who.add(body);
-    const head = new Mesh(new SphereGeometry(.12, 16, 12), mat(skin)); head.position.y = 1.33; who.add(head);
-    const cap = new Mesh(new SphereGeometry(.125, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2.2), mat(0xffffff)); cap.position.y = 1.35; who.add(cap);
-    const legs = new Mesh(new BoxGeometry(.34, .16, .5), mat(robe)); legs.position.set(0, .6, .3); who.add(legs);
-    who.position.set(0, 0, -.25);
-    who.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+    const who = makePerson(i);
     g.add(who); g.userData.who = who;
     scene.add(g); return g;
   };
@@ -552,9 +634,9 @@ function room(el, opts) {
     });
   };
   const bedView = () => {
-    // sitting up on the first bed by the window, looking across at the others
+    // sitting at the foot of the first bed, looking back at the others and the window
     const b = beds[0];
-    return [new Vector3(b.position.x - .05, 1.05, b.position.z - .55), new Vector3(1.4, .5, .9)];
+    return [new Vector3(b.position.x + .1, 1.2, b.position.z + .95), new Vector3(.5, 1.05, -Dp / 2)];
   };
   const applyView = (v, dur) => {
     view = v; pressed(ui.views, ui.views.find(b => b.dataset.view === v));
@@ -665,7 +747,7 @@ function route(el, opts) {
   for (let i = 0; i < 48; i++) {
     const t = rnd(); const lat = 28 - t * 12, lon = 36.9 + (28 - lat) * .45 + rnd() * 1.6;
     const m = new Mesh(hillGeo, mat(rnd() < .5 ? 0xd9b48a : 0xcaa27a, { flatShading: true }));
-    const h = 1.2 + rnd() * 2.6; m.scale.set(1.6 + rnd() * 2.2, h, 1.6 + rnd() * 2.2);
+    const h = .8 + rnd() * 1.7; m.scale.set(1.8 + rnd() * 2.4, h, 1.8 + rnd() * 2.4);
     const v = P(lon, lat, TOP + h / 2 - .1); m.position.copy(v); m.rotation.y = rnd() * 3; m.castShadow = m.receiveShadow = true; scene.add(m);
   }
   const duneGeo = new SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2);
@@ -699,12 +781,18 @@ function route(el, opts) {
   const bb = new Mesh(new BoxGeometry(1.2, 1.1, 3.2), mat(0xfaf6ef)); bb.position.y = .75; bus.add(bb);
   const bs = new Mesh(new BoxGeometry(1.22, .35, 3.22), mat(PAL.clay)); bs.position.y = .55; bus.add(bs);
   const bw = new Mesh(new BoxGeometry(1.24, .32, 2.6), mat(0x2a3440)); bw.position.y = 1.0; bus.add(bw);
+  const ws = new Mesh(new BoxGeometry(1.0, .5, .04), mat(0x2a3440)); ws.position.set(0, 1.0, -1.62); bus.add(ws);
+  const wheelGeo = new CylinderGeometry(.26, .26, .18, 12), wheelM = mat(0x1a1c20);
+  [[-.6, -1.05], [.6, -1.05], [-.6, 1.0], [.6, 1.0]].forEach(([x, z]) => { const w = new Mesh(wheelGeo, wheelM); w.rotation.z = Math.PI / 2; w.position.set(x, .26, z); bus.add(w); });
   bus.traverse(o => o.castShadow = true); bus.scale.setScalar(1.4); scene.add(bus);
   const plane = new Group();
   const fus = new Mesh(new CylinderGeometry(.35, .3, 4, 10), mat(0xffffff)); fus.rotation.x = Math.PI / 2; plane.add(fus);
   const wing = new Mesh(new BoxGeometry(4.2, .08, .9), mat(0xe9eef3)); plane.add(wing);
   const tail = new Mesh(new BoxGeometry(.08, 1, .7), mat(PAL.navy)); tail.position.set(0, .5, 1.7); plane.add(tail);
   const nose = new Mesh(new SphereGeometry(.35, 10, 8), mat(0xffffff)); nose.position.z = -2; plane.add(nose);
+  const stab = new Mesh(new BoxGeometry(1.5, .06, .4), mat(0xe9eef3)); stab.position.set(0, .05, 1.75); plane.add(stab);
+  [-1, 1].forEach(sd => { const en = new Mesh(new CylinderGeometry(.16, .16, .6, 10), mat(0xcfd6de)); en.rotation.x = Math.PI / 2; en.position.set(sd * 1.05, -.2, -.25); plane.add(en); });
+  const stripe = new Mesh(new CylinderGeometry(.355, .305, .5, 10), mat(PAL.clay)); stripe.rotation.x = Math.PI / 2; stripe.position.z = 1.2; plane.add(stripe);
   plane.traverse(o => o.castShadow = true); plane.scale.setScalar(1.3); scene.add(plane);
   const van = bus.clone(); van.scale.setScalar(.9); van.visible = false; scene.add(van);
   // night lights
@@ -721,7 +809,7 @@ function route(el, opts) {
   const airTotal = T.air.airport + T.air.flight + T.air.transfer;
   const bg0 = new Color(0xdfe8e6), bgN = new Color(0x1d2846), seaN = new Color(0x34476a), sea0 = new Color(PAL.sea), tmp = new Color();
   const stopsAt = D.road_stops; // [{at: fraction, id}]
-  let h = 0, playing = false;
+  let h = 0, playing = false, planeAz = 0, ride = null;
   const setTime = hours => {
     h = hours;
     const busK = clamp(h / T.bus);
@@ -730,11 +818,11 @@ function route(el, opts) {
     roadDone.geometry.setDrawRange(0, Math.floor(busK * 400) * 36);
     // flight phases
     let ak = 0;
-    if (h < T.air.airport) { plane.position.copy(a).setY(TOP + .9); plane.rotation.set(0, Math.atan2(b.x - a.x, b.z - a.z) + Math.PI, 0); van.visible = false; plane.visible = !follow; ui.airSt.textContent = D.s.air_airport; }
+    if (h < T.air.airport) { plane.position.copy(a).setY(TOP + .9); planeAz = Math.atan2(b.x - a.x, b.z - a.z) + Math.PI; plane.rotation.set(0, planeAz, 0); van.visible = false; plane.visible = ride !== "bus"; ui.airSt.textContent = D.s.air_airport; }
     else if (h < T.air.airport + T.air.flight) {
       ak = (h - T.air.airport) / T.air.flight;
       const p = arc.getPointAt(ak), tg = arc.getTangentAt(Math.min(.999, ak));
-      plane.position.copy(p); plane.lookAt(p.clone().sub(tg)); plane.visible = !follow; van.visible = false;
+      plane.position.copy(p); plane.lookAt(p.clone().sub(tg)); planeAz = Math.atan2(tg.x, tg.z) + Math.PI; plane.visible = ride !== "bus"; van.visible = false;
       ui.airSt.textContent = D.s.air_flying;
     } else if (h < airTotal) {
       ak = 1; plane.visible = false; van.visible = true;
@@ -769,8 +857,9 @@ function route(el, opts) {
     if (playT) S.stopTweens();
     playing = true; el.classList.add("playing");
     ui.play.setAttribute("aria-pressed", "true");
-    const dur = opts.reduce() ? .01 : 14;
-    playT = S.tween(dur, k => setTime(k * T.bus), () => { playing = false; el.classList.remove("playing"); ui.play.setAttribute("aria-pressed", "false"); playT = null; });
+    const end = ride === "air" ? airTotal + .4 : T.bus;
+    const dur = opts.reduce() ? .01 : ride === "air" ? 10 : 14;
+    playT = S.tween(dur, k => setTime(k * end), () => { playing = false; el.classList.remove("playing"); ui.play.setAttribute("aria-pressed", "false"); playT = null; });
   };
   ui.play?.addEventListener("click", play);
   // scrub the timeline by dragging sideways
@@ -784,23 +873,27 @@ function route(el, opts) {
   // "Ride along": the camera drops in behind the coach and follows it across the desert
   const ovw = { target: P(47.4, 23.2), az: .1, pol: .7, dist: 150 };
   let follow = false, settled = true, narrow = false;
-  const followBtn = el.querySelector("[data-act=follow]");
-  followBtn?.addEventListener("click", () => {
-    follow = !follow; settled = false;
-    followBtn.setAttribute("aria-pressed", String(follow));
+  const followBtns = [...el.querySelectorAll("[data-act=follow]")];
+  followBtns.forEach(btn => btn.addEventListener("click", () => {
+    ride = ride === btn.dataset.ride ? null : btn.dataset.ride;
+    follow = !!ride; settled = false;
+    followBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.ride === ride)));
     el.classList.toggle("following", follow);
-    // up close, the flight path in the sky only gets in the way of the coach
-    arcTube.visible = arcDone.visible = plane.visible = !follow;
-    if (follow && !playT && h >= T.bus - .01) setTime(0);
-    if (follow && !playT) play();
+    el.dataset.ride = ride || "";
+    // up close behind the coach, the flight path in the sky only gets in the way
+    arcTube.visible = arcDone.visible = !follow;
+    if (follow) { if (playT) { S.stopTweens(); playT = null; } setTime(0); play(); }
+    else setTime(h);
     S.request();
-  });
+  }));
   S.updaters.push(dt => {
     if (settled && !follow) return false;
     const k = opts.reduce() ? 1 : 1 - Math.exp(-dt * 3.2), o = S.orb;
-    const goal = follow
-      ? { target: bus.position, az: bus.rotation.y, pol: .98, dist: narrow ? 46 : 34 }
-      : ovw;
+    const onPlane = ride === "air" && plane.visible;
+    const goal = !follow ? ovw
+      : ride === "bus" ? { target: bus.position, az: bus.rotation.y, pol: .98, dist: narrow ? 46 : 34 }
+      : onPlane ? { target: plane.position, az: planeAz + .35, pol: 1.05, dist: narrow ? 34 : 26 }
+      : { target: van.visible ? van.position : byId.jed.v, az: .2, pol: .9, dist: narrow ? 46 : 36 };
     S.target.lerp(goal.target, k);
     let daz = goal.az - o.az; daz = Math.atan2(Math.sin(daz), Math.cos(daz));
     o.az += daz * k; o.pol += (goal.pol - o.pol) * k; o.dist += (goal.dist - o.dist) * k;
