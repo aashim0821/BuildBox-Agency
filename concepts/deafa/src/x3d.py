@@ -6,7 +6,7 @@ then site/assets/world3d.js turns it into a live 3D view when WebGL is available
 import json
 import math
 
-from data import PACKAGES, aed
+from data import PACKAGES, WA, aed
 
 # ----------------------------------------------------------------- strings
 S = {
@@ -14,7 +14,7 @@ S = {
         d_k="Drone view", d_h="How far is the walk, <em>really</em>?",
         d_lede="Five prayers a day can mean ten walks to the Haram and back. Pick a tier, from Budget at 1.5 km to Gold at 300 m, and we fly you to its hotel, then walk the route at a pilgrim's pace.",
         tier="Tier", budget="Budget", gold="Gold", bronze="Bronze", silver="Silver", hotel="Hotel", to_haram="To the Haram", walking="Walking", older="With older parents",
-        replay="Walk it again", compare="All hotels from above", compare_name="All Deafa hotels in Makkah",
+        replay="Walk it again", book="Hold a seat at this hotel", book_msg="Assalamu alaikum. I would like Umrah with {tier} ({hotel}, {dist} from the Haram). Which dates have seats?", compare="All hotels from above", compare_name="All Deafa hotels in Makkah",
         d_note="An illustrative city, not a map: hotel directions are invented. Distances are Deafa's own figures; walking times are estimates at 75 m and 45 m a minute.",
         haram="Masjid al-Haram", tower="Clock Tower", min="min",
         d_air="Flying? You choose Bronze or Silver hotels too, so the same walk applies.",
@@ -42,7 +42,7 @@ S = {
         d_k="منظر من الأعلى", d_h="كم تبعد المسافة <em>حقاً</em>؟",
         d_lede="خمس صلوات في اليوم قد تعني عشر رحلات مشي إلى الحرم وعودة. اختر الفئة، من الاقتصادية على بعد 1.5 كم إلى الذهبية على بعد 300 م، وسنحلّق بك إلى فندقها ثم نمشي الطريق بخطى المعتمر.",
         tier="الفئة", budget="الاقتصادية", gold="الذهبية", bronze="البرونزية", silver="الفضية", hotel="الفندق", to_haram="إلى الحرم", walking="مشياً", older="مع الوالدين كبار السن",
-        replay="امشِ الطريق مجدداً", compare="كل الفنادق من الأعلى", compare_name="كل فنادق ديفا في مكة",
+        replay="امشِ الطريق مجدداً", book="احجز مقعداً في هذا الفندق", book_msg="السلام عليكم. أرغب في عمرة بالباقة {tier} (فندق {hotel}، على بعد {dist} من الحرم). ما المواعيد المتاحة؟", compare="كل الفنادق من الأعلى", compare_name="كل فنادق ديفا في مكة",
         d_note="مدينة توضيحية وليست خريطة: اتجاهات الفنادق غير حقيقية. المسافات من أرقام ديفا، وأوقات المشي تقديرية بسرعة 75 و45 متراً في الدقيقة.",
         haram="المسجد الحرام", tower="برج الساعة", min="دقيقة",
         d_air="مسافر بالطيران؟ تختار الفنادق البرونزية أو الفضية أيضاً، فالمسافة نفسها.",
@@ -140,7 +140,7 @@ def drone(lang, start="silver", air=False, sid="distance"):
     for tier in TIERS:
         for h in tier["hotels"]:
             hotels.append(dict(id=h["name"].lower().replace(" ", "-"), name=nm(h["name"]), tier=tier["id"], dist=h["dist"], stars=h["stars"], **ROUTES[h["name"]]))
-    data = dict(start=start, hotels=hotels, s={k: s[k] for k in ("haram", "tower", "min", "compare_name")})
+    data = dict(start=start, hotels=hotels, wa=WA, s={k: s[k] for k in ("haram", "tower", "min", "compare_name", "book_msg", "budget", "bronze", "silver", "gold")})
     fb = "".join(f'<li><b>{h["name"]}</b> <span>{s[h["tier"]]} · {dist_label(h["dist"])} · ≈ {round(h["dist"] / 75)}–{round(h["dist"] / 45)} {s["min"]}</span></li>' for h in hotels)
     tier_btns = "".join(f'<button type="button" data-tier="{t["id"]}" aria-pressed="false">{s[t["id"]]}<small class="num">{tier_range(t)}</small></button>' for t in TIERS)
     return f"""<section class="x3s" id="{sid}" aria-labelledby="h-{sid}">
@@ -160,6 +160,7 @@ def drone(lang, start="silver", air=False, sid="distance"):
         </dl>
         <div class="x3d-meter" data-hud-meter aria-hidden="true"><i></i><b class="num">0 m</b></div>
         <div class="x3d-acts"><button type="button" class="btn btn--line btn--sm" data-act="replay">{s['replay']}</button><button type="button" class="btn btn--line btn--sm" data-act="compare">{s['compare']}</button></div>
+        <a class="btn btn--wa btn--sm x3d-book" data-act="book" href="https://wa.me/{WA}"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>{s['book']}</span></a>
         {'<p class="x3d-air">' + s['d_air'] + '</p>' if air else ''}
       </div>
       <div class="x3d-fallback"><p>{s['fb']}</p><ul>{fb}</ul></div>
@@ -167,6 +168,14 @@ def drone(lang, start="silver", air=False, sid="distance"):
     <p class="data-note">{s['d_note']}</p>
   </div>
 </section>"""
+
+
+def price_note(lang, tier, mode, meals):
+    """Which price the room viewer shows, e.g. "Silver by air, with meals"."""
+    if lang == "ar":
+        t = {"bronze": "البرونزية", "silver": "الفضية"}[tier]
+        return f"{t} {'بالطيران' if mode == 'air' else 'بالحافلة'} {'مع الوجبات' if meals == 'food' else 'بدون وجبات'}"
+    return f"{tier.title()} {'by air' if mode == 'air' else 'by coach'}, {'with meals' if meals == 'food' else 'without meals'}"
 
 
 def room(lang, tier="bronze", mode="bus", meals="food", start="quad", sid="rooms", root=""):
@@ -183,7 +192,7 @@ def room(lang, tier="bronze", mode="bus", meals="food", start="quad", sid="rooms
       <script type="application/json" class="x3d-data">{_j(data)}</script>
       {view(s, s['drag'])}
       <div class="x3d-panel">
-        <p class="x3d-lab">{s['r_type']} <span class="small">· {s['per']}, {s['price_note']}</span></p>
+        <p class="x3d-lab">{s['r_type']} <span class="small">· {s['per']}, {price_note(lang, tier, mode, meals)}</span></p>
         <div class="seg2 seg2--4" role="group" aria-label="{s['r_type']}">{rooms}</div>
         <p class="x3d-lab">{s['r_view']}</p>
         <div class="seg2 seg2--3" role="group" aria-label="{s['r_view']}">{views}</div>

@@ -295,12 +295,19 @@ function drone(el, opts) {
     hotelsBox: el.querySelector("[data-hotels]"),
     dist: el.querySelector("[data-hud-dist]"), walk: el.querySelector("[data-hud-walk]"), slow: el.querySelector("[data-hud-slow]"),
     name: el.querySelector("[data-hud-name]"), meter: el.querySelector("[data-hud-meter]"),
-    compare: el.querySelector("[data-act=compare]"), replay: el.querySelector("[data-act=replay]")
+    compare: el.querySelector("[data-act=compare]"), replay: el.querySelector("[data-act=replay]"),
+    book: el.querySelector("[data-act=book]")
   };
   let current = null, walkT = null;
   const minutes = (m, speed) => Math.round(m / speed);
   const showHud = h => {
     ui.name.textContent = h.name;
+    // the panel ends in a booking link that already names the tier and hotel you are looking at
+    if (ui.book) {
+      const msg = D.s.book_msg.replace("{tier}", D.s[h.tier]).replace("{hotel}", h.name).replace("{dist}", fmtD(h.dist));
+      ui.book.href = `https://wa.me/${D.wa}?text=${encodeURIComponent(msg)}`;
+      ui.book.hidden = false;
+    }
     ui.dist.textContent = fmtD(h.dist);
     ui.walk.textContent = "≈ " + minutes(h.dist, 75) + " " + D.s.min;
     ui.slow.textContent = "≈ " + minutes(h.dist, 45) + " " + D.s.min;
@@ -367,6 +374,7 @@ function drone(el, opts) {
       }));
     });
     ui.name.textContent = D.s.compare_name;
+    if (ui.book) ui.book.hidden = true;
     ui.dist.textContent = fmtD(Math.min(...hotels.map(h => h.dist))) + " – " + fmtD(Math.max(...hotels.map(h => h.dist)));
     ui.walk.textContent = "≈ " + minutes(Math.min(...hotels.map(h => h.dist)), 75) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 75) + " " + D.s.min;
     ui.slow.textContent = "≈ " + minutes(Math.min(...hotels.map(h => h.dist)), 45) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 45) + " " + D.s.min;

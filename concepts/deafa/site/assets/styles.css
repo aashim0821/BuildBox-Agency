@@ -557,9 +557,11 @@ html[dir="rtl"] .x3d-meter i { background: linear-gradient(-90deg, #f3d9c9, #e9b
 .x3d-clock b { font: 400 34px/1 var(--serif); }
 .x3d-clock span { font-size: 12px; color: var(--muted); }
 .x3d-panel--route { border-inline-start: 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr 1fr; align-items: start; gap: 22px; }
-.x3d-acts { display: flex; flex-direction: column; gap: 8px; align-self: center; }
-.x3d-acts .btn { justify-content: center; }
-@media (max-width: 899px) { .x3d-acts { flex-direction: row; } .x3d-acts .btn { flex: 1; } }
+.x3d-panel--route .x3d-acts { flex-direction: column; flex-wrap: nowrap; align-self: center; }
+.x3d-panel--route .x3d-acts .btn { justify-content: center; }
+@media (max-width: 899px) { .x3d-panel--route .x3d-acts { flex-direction: row; } .x3d-panel--route .x3d-acts .btn { flex: 1; } }
+.x3d-book { width: 100%; justify-content: center; margin-top: 2px; }
+.x3d-book[hidden] { display: none; }
 .x3d-follow[aria-pressed="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
 .x3d .btn--dark { --bg: var(--ink); --fg: var(--white); }
 .lane { display: grid; gap: 8px; }
