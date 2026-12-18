@@ -126,17 +126,15 @@ def hero(t, root):
         for i, (a, b, c) in enumerate(t["stops"]))
     rail = "".join(f'<li><button type="button" data-go="{i}" aria-label="{s[1]}"><i></i><span>{s[1]}</span></button></li>' for i, s in enumerate(t["stops"]))
     msg = f"Assalamu alaikum. I would like to reserve seats on the Umrah coach leaving {nxt.strftime('%A %-d %B')}."
-    return f"""<section class="journey" aria-labelledby="h-hero">
+    return f"""<section class="journey" aria-labelledby="h-journey">
   <div class="stage">
     <div class="window">
       {scene()}
       <div class="grain" aria-hidden="true"></div>
-      <div class="hero-copy">
-        <a class="nextline" href="#dates"><span class="live" aria-hidden="true"></span><span>{t['next_coach']} <b class="num" data-next-short>{dfmt(nxt, t)}</b></span><span>{t['from_']} <b class="num" data-hero-from>AED 899</b></span></a>
-        <h1 class="h1" id="h-hero">{t['h1']}</h1>
-        <p class="lede">{t['lede']}</p>
-        {picker(t)}
-        <div class="ctas" data-dock-anchor>{btn_wa(t, t['wa'], msg, extra='data-wa-next')}{btn_call(t, t['call_long'], 'btn btn--ghost btn--glass')}</div>
+      <div class="hero-copy hero-copy--journey">
+        <p class="eyebrow">{t['j_k']}</p>
+        <h2 class="h1 h1--journey" id="h-journey">{t['j_h']}</h2>
+        <p class="lede">{t['j_lede']}</p>
       </div>
       <ol class="stops" aria-label="{t['times_note']}">{stops}</ol>
       <div class="arrive" aria-hidden="true">
@@ -153,6 +151,24 @@ def hero(t, root):
 </section>"""
 
 
+def hero3d(t, root):
+    """First screen: live 3D Makkah at dusk behind the headline, the next departure, the tier picker and both buttons."""
+    nxt = departures(1)[0][0]
+    msg = f"Assalamu alaikum. I would like to reserve seats on the Umrah coach leaving {nxt.strftime('%A %-d %B')}."
+    poster = f"{root}img/hero-dusk"
+    return f"""<section class="hero3d" aria-labelledby="h-hero" style="--poster:url('{poster}{'-ar' if t['lang'] == 'ar' else ''}.webp');--poster-m:url('{poster}-m.webp')">
+  <div class="hero3d-poster" aria-hidden="true"></div>
+  {x3d.hero_stage(t['lang'])}
+  <div class="hero3d-copy">
+    <a class="nextline" href="#dates"><span class="live" aria-hidden="true"></span><span>{t['next_coach']} <b class="num" data-next-short>{dfmt(nxt, t)}</b></span><span>{t['from_']} <b class="num" data-hero-from>AED 899</b></span></a>
+    <h1 class="h1" id="h-hero">{t['h1']}</h1>
+    <p class="lede">{t['lede']}</p>
+    {picker(t)}
+    <div class="ctas" data-dock-anchor>{btn_wa(t, t['wa'], msg, extra='data-wa-next')}{btn_call(t, t['call_long'], 'btn btn--ghost btn--glass')}</div>
+  </div>
+</section>"""
+
+
 def picker(t):
     """Coach or air, and the four tiers, right in the first screen. Prices are the lowest sharing price, without meals."""
     tiers = "".join(
@@ -162,7 +178,6 @@ def picker(t):
     return f"""<div class="pick" role="group" aria-label="{t['pick_label']}">
           <div class="pick-row"><div class="pick-mode"><button type="button" data-mode="bus" aria-pressed="true">{t['by_coach']}</button><button type="button" data-mode="air" aria-pressed="false">{t['by_air']}</button></div><button type="button" class="pick-meals" data-meals aria-pressed="false"><i aria-hidden="true"></i>{t['pick_meals']}</button></div>
           <div class="pick-tiers">{tiers}</div>
-          <a class="pick-walk" href="#distance" data-pick-walk>{t['pick_walk']} <span aria-hidden="true">↓</span></a>
         </div>"""
 
 
@@ -351,8 +366,8 @@ def home(t):
     root = "" if t["lang"] == "en" else "../"
     return "\n".join([
         head(t, root), header(t, root, True), '<main id="main">',
-        hero(t, root), board(t), deck(t, root),
-        x3d.drone(t['lang']), x3d.room(t['lang'], root=root), x3d.route(t['lang']), cal(t), included(t), trust(t, root), how(t), faq(t), closing(t),
+        hero3d(t, root), hero(t, root), board(t), deck(t, root),
+        x3d.room(t['lang'], root=root), x3d.route(t['lang']), cal(t), included(t), trust(t, root), how(t), faq(t), closing(t),
         "</main>", footer(t, root), dock(t), f'<script src="{root}assets/app.js?v={VER}" defer></script>\n</body>\n</html>'])
 
 

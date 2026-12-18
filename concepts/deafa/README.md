@@ -83,6 +83,14 @@ Fair warning first: the live site is not a weak template. It already has a next-
 - **One number per fact.** Bronze is 650–750 m everywhere (Deafa's hotel pages; their listing says "about 900 m", flagged on the page), and the road is about 2,000 km everywhere.
 - **Fixes:** 3D labels stay inside the frame on phones, and the floating WhatsApp dock steps aside when it would cover "Hold this date", the closing buttons or a 3D view's controls.
 
+## Opening on a live 3D Makkah at dusk
+
+- **What changed.** The first screen is now a 3D city at dusk with the Haram lit up. Picking a tier in the hero flies the camera to that tier's hotel and walks the route to the Haram, with a card showing distance, walking time and a WhatsApp link for that hotel. The coach journey moved to the second section.
+- **Why.** People decide in the first screen whether a site is worth their time. The question every pilgrim asks first is "how far is my hotel from the Haram?", so the opening screen now answers it visually, before any scrolling.
+- **Speed.** A still image of the same city shows at once, and the live 3D loads only after the page has finished loading. Devices with no graphics chip (they draw 3D on the CPU) keep the still until someone taps, so slow phones stay smooth.
+- **Lighthouse (mobile, 18 Dec):** home 93, Bronze page 97, Arabic 85 to 89, accessibility and best practices 100 on all three. SEO is held back only by the deliberate noindex tag.
+- **Skipped on purpose:** a booking form on the home page. Every button already opens WhatsApp with the tier, meals and date filled in, and the package pages have the full builder with a live estimate.
+
 ## 4. Pitch summary (5 lines)
 
 1. **What's wrong now:** your site looks like everyone's. The same stock Haram photo appears on every tier, there's no licence, no reviews and no "not included" list, and it's 35 phone screens long.

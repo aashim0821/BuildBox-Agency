@@ -8,7 +8,7 @@ import {
   BoxGeometry, CylinderGeometry, SphereGeometry, ConeGeometry, PlaneGeometry, TubeGeometry, ExtrudeGeometry,
   IcosahedronGeometry, CapsuleGeometry, Shape, Path, CurvePath, LineCurve3, CatmullRomCurve3, QuadraticBezierCurve3,
   MeshLambertMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, AmbientLight, PointLight,
-  PCFShadowMap, SRGBColorSpace, Fog, MathUtils, DoubleSide
+  PCFShadowMap, SRGBColorSpace, Fog, MathUtils, DoubleSide, CanvasTexture, AdditiveBlending
 } from "three";
 
 const PAL = {
@@ -153,28 +153,44 @@ function lights(scene, { sun = [60, 120, 40], size = 160, intensity = 2.2, hemi 
 
 const pressed = (btns, on) => btns.forEach(b => b.setAttribute("aria-pressed", String(b === on)));
 const nf = new Intl.NumberFormat("en-AE");
-const fmtD = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : nf.format(m) + " m";
+const fmtD0 = m => m >= 1000 ? (m / 1000).toFixed(1) + " km" : nf.format(m) + " m";
+// isolated, so "650 m" never flips to "m 650" inside Arabic text
+const fmtD = m => "\u2066" + fmtD0(m) + "\u2069";
 
 /* ================================================================== DRONE */
 function drone(el, opts) {
   const D = JSON.parse(el.querySelector(".x3d-data").textContent);
-  const S = makeStage(el, { ...opts, fov: 38, bg: 0xf1ebe0 });
+  // night: Makkah after Maghrib, the Haram floodlit and the city's windows on (used for the first screen)
+  const night = !!D.night, hero = !!D.hero;
+  const SKY = night ? 0x1b2540 : 0xf1ebe0;
+  const S = makeStage(el, { ...opts, fov: 38, bg: SKY });
   const { scene } = S;
-  scene.fog = new Fog(0xf1ebe0, 260, 520);
-  const L = lights(scene, { sun: [-70, 160, 60], size: 120, hemi: 1.6, intensity: 1.8 });
+  scene.fog = night ? new Fog(SKY, 200, 470) : new Fog(SKY, 260, 520);
+  const L = lights(scene, { sun: night ? [-170, 70, 90] : [-70, 160, 60], size: 120, hemi: night ? .9 : 1.6, intensity: night ? .55 : 1.8 });
+  if (night) {
+    L.h.color.setHex(0x8fa3d6); L.h.groundColor.setHex(0x3a3242); L.d.color.setHex(0xffa66b);
+    // the floodlit Haram: a warm light over the courtyard and a soft glow on the ground around it
+    const flood = new PointLight(0xfff1d8, 1100, 110, 1.6); flood.position.set(0, 34, 0); scene.add(flood);
+    const cv = document.createElement("canvas"); cv.width = cv.height = 128;
+    const cx = cv.getContext("2d"); const gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,236,200,.95)"); gr.addColorStop(.45, "rgba(255,214,150,.35)"); gr.addColorStop(1, "rgba(255,200,130,0)");
+    cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+    const glow = new Mesh(new PlaneGeometry(130, 130), new MeshBasicMaterial({ map: new CanvasTexture(cv), transparent: true, blending: AdditiveBlending, depthWrite: false }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = .25; scene.add(glow);
+  }
 
   // ground + roads (1 unit = 10 m)
-  const ground = new Mesh(new PlaneGeometry(900, 900), mat(PAL.sand));
+  const ground = new Mesh(new PlaneGeometry(900, 900), mat(night ? 0x4a4440 : PAL.sand));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
   const R = 2.6, LIM = 150;
   const lines = [-18, 18]; for (let v = 30; v <= LIM; v += 12) lines.push(v, -v);
-  const roadM = mat(PAL.road);
+  const roadM = mat(night ? 0x5e544a : PAL.road);
   lines.forEach(v => {
     const a = new Mesh(new PlaneGeometry(R, LIM * 2 + R), roadM); a.rotation.x = -Math.PI / 2; a.position.set(v, .02, 0); a.receiveShadow = true; scene.add(a);
     const b = new Mesh(new PlaneGeometry(LIM * 2 + R, R), roadM); b.rotation.x = -Math.PI / 2; b.position.set(0, .021, v); b.receiveShadow = true; scene.add(b);
   });
 
-  const plaza = new Mesh(new PlaneGeometry(62, 62), mat(0xf6f1e7)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; scene.add(plaza);
+  const plaza = new Mesh(new PlaneGeometry(62, 62), mat(night ? 0xbdb4a4 : 0xf6f1e7)); plaza.rotation.x = -Math.PI / 2; plaza.position.y = .03; plaza.receiveShadow = true; scene.add(plaza);
   // Masjid al-Haram: a pale courtyard building with minarets, kept simple and respectful
   const haram = new Group(); scene.add(haram);
   const outer = new Shape(); const s = 16;
@@ -188,7 +204,7 @@ function drone(el, opts) {
   const minM = mat(PAL.stone3);
   [[-s, -s], [s, -s], [s, s], [-s, s], [0, -s], [-s, 0], [s, 0], [-6, s], [6, s]].forEach(([x, z]) => {
     const m = new Mesh(new CylinderGeometry(.45, .6, 12, 8), minM); m.position.set(x, 6, z); m.castShadow = true; haram.add(m);
-    const t = new Mesh(new ConeGeometry(.5, 1.6, 8), mat(PAL.gold)); t.position.set(x, 12.8, z); haram.add(t);
+    const t = new Mesh(new ConeGeometry(.5, 1.6, 8), night ? new MeshBasicMaterial({ color: 0xffd98a }) : mat(PAL.gold)); t.position.set(x, 12.8, z); haram.add(t);
   });
   // the clock tower complex just south (the tallest thing in the city, so it orients you)
   const abraj = new Group(); abraj.position.set(0, 0, 25); scene.add(abraj);
@@ -199,8 +215,8 @@ function drone(el, opts) {
   });
   const main = new Mesh(new BoxGeometry(4, 44, 4), mat(PAL.stone2)); main.position.y = 4 + 22; abraj.add(main);
   const clock = new Mesh(new BoxGeometry(4.6, 4.6, 4.6), mat(PAL.stone3)); clock.position.y = 4 + 44 + 2.3; abraj.add(clock);
-  [[0, 2.31], [0, -2.31]].forEach(([x, z]) => { const f = new Mesh(new CylinderGeometry(1.7, 1.7, .05, 24), mat(0xf6f1e3)); f.rotation.x = Math.PI / 2; f.position.set(x, 50.3, z); abraj.add(f); });
-  const crown = new Mesh(new ConeGeometry(2.2, 7, 4), mat(PAL.green)); crown.rotation.y = Math.PI / 4; crown.position.y = 57.5; abraj.add(crown);
+  [[0, 2.31], [0, -2.31]].forEach(([x, z]) => { const f = new Mesh(new CylinderGeometry(1.7, 1.7, .05, 24), night ? new MeshBasicMaterial({ color: 0xf4fff6 }) : mat(0xf6f1e3)); f.rotation.x = Math.PI / 2; f.position.set(x, 50.3, z); abraj.add(f); });
+  const crown = new Mesh(new ConeGeometry(2.2, 7, 4), night ? new MeshBasicMaterial({ color: 0x3fbf7f }) : mat(PAL.green)); crown.rotation.y = Math.PI / 4; crown.position.y = 57.5; abraj.add(crown);
   const spire = new Mesh(new CylinderGeometry(.12, .2, 6, 6), mat(PAL.gold)); spire.position.y = 64; abraj.add(spire);
   abraj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
 
@@ -244,18 +260,42 @@ function drone(el, opts) {
     }
   }
   const inst = new InstancedMesh(new BoxGeometry(1, 1, 1), mat(0xffffff), blocks.length);
-  const o3 = new Object3D(); const cols = [0xf3ece0, 0xeee3d1, 0xe6d8c2, 0xf7f3ec, 0xe9dccb, 0xdcccb3];
+  const o3 = new Object3D(); const cols = night ? [0x8d8378, 0x7f766c, 0x958a7d, 0x877d72, 0x9a8f82, 0x76706a] : [0xf3ece0, 0xeee3d1, 0xe6d8c2, 0xf7f3ec, 0xe9dccb, 0xdcccb3];
   blocks.forEach(([x, z, w, d, h], i) => {
     o3.position.set(x, h / 2, z); o3.scale.set(w, h, d); o3.updateMatrix();
     inst.setMatrixAt(i, o3.matrix); inst.setColorAt(i, new Color(cols[i % cols.length]));
   });
   inst.castShadow = inst.receiveShadow = true; scene.add(inst);
+  if (night) {
+    // lit windows: a few warm squares on every block's walls
+    const wins = [];
+    blocks.forEach(([x, z, w, d, h]) => {
+      if (h < 1.6) return;
+      const n = Math.min(9, Math.round(h * 1.1));
+      for (let k = 0; k < n; k++) {
+        const side = Math.floor(rnd() * 4), y = .6 + rnd() * (h - 1);
+        const u = (rnd() - .5) * .8;
+        if (side === 0) wins.push([x + u * w, y, z + d / 2 + .03, 0]);
+        else if (side === 1) wins.push([x + u * w, y, z - d / 2 - .03, Math.PI]);
+        else if (side === 2) wins.push([x + w / 2 + .03, y, z + u * d, Math.PI / 2]);
+        else wins.push([x - w / 2 - .03, y, z + u * d, -Math.PI / 2]);
+      }
+    });
+    const wm = new InstancedMesh(new PlaneGeometry(.55, .5), new MeshBasicMaterial({ color: 0xffffff }), wins.length);
+    const wc = [0xffd08a, 0xffe2b0, 0xfff3d6, 0xffc67a, 0xd9e6ff];
+    wins.forEach(([x, y, z, r], i) => {
+      o3.position.set(x, y, z); o3.rotation.set(0, r, 0); o3.scale.set(1, 1, 1); o3.updateMatrix();
+      wm.setMatrixAt(i, o3.matrix); wm.setColorAt(i, new Color(wc[Math.floor(rnd() * wc.length)]));
+    });
+    o3.rotation.set(0, 0, 0);
+    scene.add(wm);
+  }
 
   // the mountains that ring Makkah
   const hillGeo = new IcosahedronGeometry(1, 0);
   for (let i = 0; i < 46; i++) {
     const a = rnd() * Math.PI * 2, r = 175 + rnd() * 140;
-    const m = new Mesh(hillGeo, mat(rnd() < .5 ? PAL.hill : PAL.hill2, { flatShading: true }));
+    const m = new Mesh(hillGeo, mat(night ? (rnd() < .5 ? 0x3b3440 : 0x332d38) : (rnd() < .5 ? PAL.hill : PAL.hill2), { flatShading: true }));
     const sc = 18 + rnd() * 30;
     m.scale.set(sc * (1 + rnd()), sc * (.5 + rnd() * .5), sc * (1 + rnd()));
     m.position.set(Math.cos(a) * r, -sc * .2, Math.sin(a) * r); m.rotation.y = rnd() * 3;
@@ -269,7 +309,7 @@ function drone(el, opts) {
     const hh = { budget: 7, bronze: 10, silver: 13, gold: 17 }[h.tier] || 10;
     const b = new Mesh(new BoxGeometry(6.4, hh, 6.4), mat(0xfaf6ef)); b.position.y = hh / 2; b.castShadow = b.receiveShadow = true; g.add(b);
     const cap = new Mesh(new BoxGeometry(6.6, .7, 6.6), mat(tierCol[h.tier])); cap.position.y = hh + .35; g.add(cap);
-    for (let f = 1; f < hh - 1; f += 1.6) { const st = new Mesh(new BoxGeometry(6.5, .18, 6.5), mat(0xd9ccb7)); st.position.y = f; g.add(st); }
+    for (let f = 1; f < hh - 1; f += 1.6) { const st = new Mesh(new BoxGeometry(6.5, night ? .34 : .18, 6.5), night ? new MeshBasicMaterial({ color: 0xffd9a0 }) : mat(0xd9ccb7)); st.position.y = f; g.add(st); }
     h.group = g; h.height = hh;
     const path = new CurvePath();
     for (let i = 0; i < h.pts.length - 1; i++) path.add(new LineCurve3(h.pts[i], h.pts[i + 1]));
@@ -304,7 +344,7 @@ function drone(el, opts) {
     ui.name.textContent = h.name;
     // the panel ends in a booking link that already names the tier and hotel you are looking at
     if (ui.book) {
-      const msg = D.s.book_msg.replace("{tier}", D.s[h.tier]).replace("{hotel}", h.name).replace("{dist}", fmtD(h.dist));
+      const msg = D.s.book_msg.replace("{tier}", D.s[h.tier]).replace("{hotel}", h.name).replace("{dist}", fmtD0(h.dist));
       ui.book.href = `https://wa.me/${D.wa}?text=${encodeURIComponent(msg)}`;
       ui.book.hidden = false;
     }
@@ -352,11 +392,15 @@ function drone(el, opts) {
       ui.hotelsBox.appendChild(b);
     });
   };
-  ui.tiers.forEach(b => b.addEventListener("click", () => {
-    pressed(ui.tiers, b);
-    renderHotelChips(b.dataset.tier);
-    select(hotels.find(h => h.tier === b.dataset.tier));
-  }));
+  let curTier = null;
+  const selectTier = tier => {
+    curTier = tier;
+    pressed(ui.tiers, ui.tiers.find(b => b.dataset.tier === tier) || null);
+    renderHotelChips(tier);
+    el.classList.add("has-sel");
+    select(hotels.find(h => h.tier === tier));
+  };
+  ui.tiers.forEach(b => b.addEventListener("click", () => selectTier(b.dataset.tier)));
   ui.replay?.addEventListener("click", () => current && select(current, { fly: false }));
   ui.compare?.addEventListener("click", () => {
     S.stopTweens(); walker.visible = false; current = null;
@@ -380,19 +424,29 @@ function drone(el, opts) {
     ui.slow.textContent = "≈ " + minutes(Math.min(...hotels.map(h => h.dist)), 45) + "–" + minutes(Math.max(...hotels.map(h => h.dist)), 45) + " " + D.s.min;
   });
 
-  S.onResize = (w) => { S.orb.dist *= 1; S.camera.fov = w < 640 ? 50 : 38; S.camera.updateProjectionMatrix(); };
+  S.onResize = (w) => {
+    S.camera.fov = w < 640 ? 50 : 38;
+    // on the first screen the headline sits on the left, so the city is drawn shifted right
+    const h = el.clientHeight || 1;
+    if (hero && w > 760) S.camera.setViewOffset(w, h, (opts.rtl ? .2 : -.2) * w, 0, w, h); else S.camera.clearViewOffset();
+    S.camera.updateProjectionMatrix();
+  };
   // start: hovering above the Haram, then fly to the recommended tier
   S.orb = { ...S.orb, az: .6, pol: .55, dist: 230, minPol: .2, maxPol: 1.25 };
   S.target.set(0, 0, 0);
   S.resize();
-  let started = false;
-  new IntersectionObserver(es => {
+  let started = hero;
+  if (hero) {
+    // the first screen opens on the whole city, all hotels marked, and waits for you to pick a tier
+    S.orb = { ...S.orb, az: .5, pol: .92, dist: 250 };
+    S.target.set(8, 0, 14);
+    hotels.forEach(h => { h.lab.show = innerWidth > 760; });
+    if (window.__deafaTier) selectTier(window.__deafaTier);
+  } else new IntersectionObserver(es => {
     if (started || !es[0].isIntersecting) return; started = true;
-    const want = window.__deafaTier || D.start;
-    const def = ui.tiers.find(b => b.dataset.tier === want) || ui.tiers[0];
-    def.click();
+    selectTier(window.__deafaTier || D.start);
   }, { threshold: .45 }).observe(el);
-  document.addEventListener("deafa:tier", e => { if (!started) return; const b = ui.tiers.find(x => x.dataset.tier === e.detail.tier); if (b && b.getAttribute("aria-pressed") !== "true") b.click(); });
+  document.addEventListener("deafa:tier", e => { if (started && e.detail.tier !== curTier) selectTier(e.detail.tier); });
   // idle drift so the city feels alive while you read
   S.updaters.push(dt => { if (!S.drag && !S.tweens.length && !opts.reduce()) { S.orb.az += dt * .03; return true; } return false; });
 }
@@ -767,9 +821,13 @@ function route(el, opts) {
 window.Deafa3D = {
   mount(spots, opts) {
     const kinds = { drone, room, route };
-    spots.forEach(el => {
+    // build each scene only when it comes near the screen, so the page never builds three worlds at once
+    const build = el => {
+      if (el.dataset.built) return; el.dataset.built = "1";
       try { kinds[el.dataset["3d"]](el, opts); el.classList.add("is-3d"); }
       catch (e) { console.error(e); el.classList.add("no-gl"); }
-    });
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); build(e.target); } }), { rootMargin: "600px 0px" });
+    spots.forEach(el => io.observe(el));
   }
 };

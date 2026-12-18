@@ -95,7 +95,12 @@
     };
     modes.forEach(b => b.addEventListener("click", () => { mode = b.dataset.mode; upd(); }));
     mealsBtn?.addEventListener("click", () => { meals = !meals; upd(); });
-    tiers.forEach(b => b.addEventListener("click", () => { tier = tier === b.dataset.pick ? null : b.dataset.pick; upd(); tell(); }));
+    tiers.forEach(b => b.addEventListener("click", () => {
+      tier = tier === b.dataset.pick ? null : b.dataset.pick; upd(); tell();
+      // on a phone the 3D city sits under the buttons: bring it up so you see the flight
+      const city = $(".x3d--hero:not(.no-gl)");
+      if (tier && city && innerWidth <= 760) city.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
+    }));
     walk?.addEventListener("click", tell);
     upd();
   }
@@ -240,7 +245,7 @@
     const f = () => {
       let show;
       // desktop keeps WhatsApp in the header, so the dock waits until the journey is over
-      if (journey) show = innerWidth < 900 ? journey.getBoundingClientRect().top < -innerHeight * .4 : journey.getBoundingClientRect().bottom < innerHeight * .6;
+      if (journey) show = innerWidth < 900 ? (anchor ? anchor.getBoundingClientRect().bottom < 0 : journey.getBoundingClientRect().top < -innerHeight * .4) : journey.getBoundingClientRect().bottom < innerHeight * .6;
       else show = anchor ? anchor.getBoundingClientRect().bottom < 0 : scrollY > 300;
       // on desktop the dock floats bottom-right: step aside when it would sit on
       // another call to action or on a 3D explorer's controls
@@ -299,7 +304,16 @@
   /* ---------- 3D explorers: loaded only when one is about to be seen ---------- */
   const spots = $$("[data-3d]");
   if (spots.length) {
-    const gl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+    let soft = false;
+    const gl = (() => { try {
+      const c = document.createElement("canvas"), x = c.getContext("webgl2") || c.getContext("webgl");
+      if (!x) return false;
+      // a device with no graphics chip draws 3D on the CPU: keep the still image there until someone asks for the city
+      const d = x.getExtension("WEBGL_debug_renderer_info");
+      soft = /swiftshader|llvmpipe|software|basic render/i.test(d ? x.getParameter(d.UNMASKED_RENDERER_WEBGL) : "");
+      x.getExtension("WEBGL_lose_context")?.loseContext();
+      return true;
+    } catch (e) { return false; } })();
     if (!gl) spots.forEach(s => s.classList.add("no-gl"));
     else {
       let loading = false;
@@ -311,7 +325,12 @@
         s.onerror = () => spots.forEach(x => x.classList.add("no-gl"));
         document.head.appendChild(s);
       };
-      if ("IntersectionObserver" in window) {
+      if (spots.some(s => s.hasAttribute("data-3d-hero"))) {
+        // the first screen shows a still at once; the live city loads once the page itself has finished
+        const go = () => ("requestIdleCallback" in window ? requestIdleCallback(load, { timeout: 1800 }) : setTimeout(load, 600));
+        if (soft) ["pointerdown", "keydown", "wheel", "touchstart"].forEach(t => addEventListener(t, load, { once: true, passive: true }));
+        else document.readyState === "complete" ? go() : addEventListener("load", go, { once: true });
+      } else if ("IntersectionObserver" in window) {
         const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, { rootMargin: "500px 0px" });
         spots.forEach(s => io.observe(s));
       } else load();

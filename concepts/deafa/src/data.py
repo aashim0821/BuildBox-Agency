@@ -74,6 +74,7 @@ EN = dict(
     pick_label="Choose how you travel and your hotel tier", by_coach="By coach", by_air="By air", pick_meals="3 meals a day", pick_walk="See the walk from this hotel", pick_hint="Tap a tier to see its price and walk",
     tier_names=dict(budget="Budget", bronze="Bronze", silver="Silver", gold="Gold"),
     ride="Scroll to ride along", skip_journey="Skip the journey",
+    j_k="The coach, every Wednesday", j_h="Ride along from Sharjah to Makkah.", j_lede="About 2,000 km in a day and a night. Scroll, and watch the road go by from the Dubai skyline to the lights of Makkah.",
     times_note="Times are approximate",
     stops=[
         ("Wednesday · 8:00", "Sharjah and Dubai", "Board in Sharjah at 8:00 or Dubai at 9:00. Your guide checks every name before the doors close."),
@@ -102,7 +103,7 @@ EN = dict(
     with_meals="with meals", without_meals="without meals", sharing="sharing room",
     c_walk="Walk to the Haram", c_nights="Nights", c_meals="Meals", c_visa="Umrah visa", c_travel="Travel", c_zi="Ziyarat", c_madinah="Madinah hotel",
     included="Included", optional_meals="Optional · 3 Indian buffet meals", on_booking="Named on booking",
-    data_note="Per person, sharing room, AED, as listed on deafagroup.com on 18 Dec 2026. Quad, triple and double rooms cost more; infants from AED 599. Budget (from AED 899) and Gold (from AED 1,629) tiers also exist, shown in the drone view below.",
+    data_note="Per person, sharing room, AED, as listed on deafagroup.com on 18 Dec 2026. Quad, triple and double rooms cost more; infants from AED 599. Budget (from AED 899) and Gold (from AED 1,629) tiers also exist, shown in the 3D view at the top of the page.",
 
     s3_k="Departure calendar", s3_h="Pick a date. We'll hold your seat on WhatsApp.",
     leg_bus="Coach · Wednesday", leg_air="Flight · Thursday", selected="Selected", choose="Choose a date above",
@@ -177,6 +178,7 @@ AR = dict(
     pick_label="اختر طريقة السفر وفئة الفندق", by_coach="بالحافلة", by_air="بالطيران", pick_meals="3 وجبات يومياً", pick_walk="شاهد المشي من هذا الفندق", pick_hint="اختر فئة لترى سعرها ومسافتها",
     tier_names=dict(budget="الاقتصادية", bronze="البرونزية", silver="الفضية", gold="الذهبية"),
     ride="مرّر للأسفل لترافق الرحلة", skip_journey="تخطَّ الرحلة",
+    j_k="الحافلة، كل أربعاء", j_h="رافقنا من الشارقة إلى مكة.", j_lede="نحو 2,000 كيلومتر في يوم وليلة. مرّر للأسفل وشاهد الطريق من أبراج دبي إلى أضواء مكة.",
     times_note="الأوقات تقريبية",
     stops=[
         ("الأربعاء · 8:00", "الشارقة ودبي", "الصعود في الشارقة الساعة 8:00 أو في دبي الساعة 9:00. يتأكد المرشد من كل اسم قبل إغلاق الأبواب."),

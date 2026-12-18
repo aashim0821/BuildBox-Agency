@@ -639,5 +639,69 @@ html[dir="rtl"] .pick-meals[aria-pressed="true"] i::after { transform: translate
 .pick-tiers button small b { display: block; }
 .pick-tiers small .num, .seg2 small, .x3d-hotels small { direction: ltr; unicode-bidi: isolate; }
 html[dir="rtl"] .pick-tiers small .num { display: inline-block; }
+html[dir="rtl"] .pick-tiers small b.num { display: block; }
 .seg2 small { white-space: nowrap; }
 .ride, .grain { pointer-events: none; }
+
+/* ================= first screen: Makkah at dusk, in 3D ================= */
+.hero3d { position: relative; isolation: isolate; padding: 0 !important; height: calc(100svh - var(--hdr) - 52px); min-height: 640px; max-height: 980px; margin: 6px 10px 0; border-radius: 28px; overflow: hidden; background: #1b2540; color: #fff; }
+.hero3d-poster { position: absolute; inset: 0; z-index: 0; background: #1b2540 var(--poster) center / cover no-repeat; }
+.hero3d::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(13,19,34,.92) 0%, rgba(13,19,34,.72) 30%, rgba(13,19,34,.15) 58%, transparent 75%), linear-gradient(0deg, rgba(13,19,34,.55), transparent 30%); }
+html[dir="rtl"] .hero3d::after { background: linear-gradient(270deg, rgba(13,19,34,.92) 0%, rgba(13,19,34,.72) 30%, rgba(13,19,34,.15) 58%, transparent 75%), linear-gradient(0deg, rgba(13,19,34,.55), transparent 30%); }
+.x3d.x3d--hero { position: absolute; inset: 0; z-index: 0; display: block; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.x3d--hero .x3d-view { position: absolute; inset: 0; min-height: 0; background: none; }
+.x3d--hero .x3d-canvas { opacity: 0; transition: opacity 1.4s var(--ease); }
+.x3d--hero.is-3d .x3d-canvas { opacity: 1; }
+.x3d--hero .x3d-labels { z-index: 2; }
+.hero3d-copy { position: relative; z-index: 3; max-width: 640px; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: clamp(24px, 4vw, 60px); pointer-events: none; }
+.hero3d-copy > * { pointer-events: auto; }
+.hero3d-copy .h1 { color: #fff; font-size: clamp(42px, min(5.6vw, 7.6svh), 84px); margin: 16px 0 14px; }
+.hero3d-copy .lede { color: rgba(255,255,255,.78); max-width: 32em; }
+.hero3d .nextline { align-self: flex-start; background: rgba(255,255,255,.1); color: rgba(255,255,255,.85); box-shadow: 0 0 0 1px rgba(255,255,255,.16); }
+.hero3d .nextline b { color: #fff; }
+.hero3d .pick-mode, .hero3d .pick-meals { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: rgba(255,255,255,.85); }
+.hero3d .pick-mode button { color: rgba(255,255,255,.8); }
+.hero3d .pick-mode button[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+.hero3d .pick-meals[aria-pressed="true"] { color: #fff; border-color: rgba(255,255,255,.6); }
+.hero3d .pick-meals i { background: rgba(255,255,255,.22); }
+.hero3d .pick-tiers button { background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.16); color: #fff; }
+.hero3d .pick-tiers button small, .hero3d .pick-tiers button small b { color: rgba(255,255,255,.72); }
+.hero3d .pick-tiers button:hover { background: rgba(255,255,255,.14); }
+.hero3d .pick-tiers button[aria-pressed="true"] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+.hero3d .pick-tiers button[aria-pressed="true"] small, .hero3d .pick-tiers button[aria-pressed="true"] small b { color: var(--ink-2); }
+.hero3d .btn--glass { --bg: rgba(255,255,255,.08); --fg: #fff; --bd: rgba(255,255,255,.4); }
+.hero-card { position: absolute; z-index: 4; inset-inline-end: 22px; bottom: 22px; width: 330px; padding: 18px; border-radius: 20px; background: rgba(250,247,240,.96); color: var(--ink); box-shadow: 0 30px 60px -30px rgba(0,0,0,.6); backdrop-filter: blur(8px); }
+.x3d--hero:not(.is-3d) .hero-card { display: none; }
+.hero-card-hint { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+.x3d--hero.has-sel .hero-card-hint, .x3d--hero:not(.has-sel) .hero-card-body { display: none; }
+.hero-card-k { margin: 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.hero-card-name { margin: 2px 0 10px; font: 400 26px/1.1 var(--serif); }
+.hero-card .x3d-hotels { margin-bottom: 10px; }
+.hero-card .x3d-hud { grid-template-columns: 1fr 1fr 1fr; gap: 8px 12px; padding-top: 12px; }
+.hero-card .x3d-hud dd { font-size: 15px; }
+.hero-card .x3d-hud dd.big { font-size: 22px; }
+.hero-card .x3d-meter { margin: 12px 0; }
+.hero-card .x3d-acts { flex-wrap: nowrap; }
+.hero-card .x3d-acts .btn { flex: 1; padding-inline: 12px; }
+.hero-3d-note { position: absolute; z-index: 3; inset-inline-end: 24px; top: 18px; margin: 0; font-size: 11.5px; color: rgba(255,255,255,.6); pointer-events: none; }
+html[lang="ar"] .hero3d { height: calc(100svh - var(--hdr) - 86px); }
+.h1--journey { font-size: clamp(38px, min(4.6vw, 7svh), 70px) !important; }
+.hero-copy--journey .eyebrow { margin: 0; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+@media (max-width: 1100px) and (min-width: 761px) { .hero-card { width: 290px; } .hero3d-copy { max-width: 560px; } }
+@media (max-width: 760px) {
+  .hero3d { height: auto; min-height: 0; max-height: none; margin: 4px 6px 0; border-radius: 22px; display: flex; flex-direction: column; }
+  .hero3d::after { background: linear-gradient(180deg, rgba(13,19,34,.96) 0%, rgba(13,19,34,.9) 52%, rgba(13,19,34,.2) 70%, transparent 82%); }
+  .hero3d-poster { background-image: var(--poster-m); background-position: center bottom; background-size: cover; top: auto; bottom: 0; height: 52svh; }
+  .hero3d-copy { order: -1; height: auto; padding: 22px 18px 18px; justify-content: flex-start; }
+  .hero3d-copy .h1 { font-size: clamp(34px, 10vw, 44px); margin: 12px 0 10px; }
+  .hero3d-copy .lede { display: none; }
+  .x3d.x3d--hero { position: relative; inset: auto; height: 52svh; min-height: 340px; }
+  .hero-card { inset-inline: 10px; bottom: 10px; width: auto; padding: 12px 14px; }
+  .hero-card .x3d-hotels, .hero-card-k, .hero-card .x3d-meter { display: none; }
+  .hero-card-name { font-size: 20px; margin: 0 0 6px; }
+  .hero-card .x3d-hud { padding-top: 8px; }
+  .hero-card .x3d-hud dd.big { font-size: 18px; }
+  .hero-card .x3d-acts { margin-top: 10px; }
+  .hero-3d-note { top: auto; bottom: 8px; inset-inline-end: 12px; }
+  .x3d--hero.has-sel ~ .hero-3d-note, .x3d--hero.has-sel .hero-3d-note { display: none; }
+}

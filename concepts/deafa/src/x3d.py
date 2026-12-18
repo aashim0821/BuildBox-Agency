@@ -14,7 +14,7 @@ S = {
         d_k="Drone view", d_h="How far is the walk, <em>really</em>?",
         d_lede="Five prayers a day can mean ten walks to the Haram and back. Pick a tier, from Budget at 1.5 km to Gold at 300 m, and we fly you to its hotel, then walk the route at a pilgrim's pace.",
         tier="Tier", budget="Budget", gold="Gold", bronze="Bronze", silver="Silver", hotel="Hotel", to_haram="To the Haram", walking="Walking", older="With older parents",
-        replay="Walk it again", book="Hold a seat at this hotel", book_msg="Assalamu alaikum. I would like Umrah with {tier} ({hotel}, {dist} from the Haram). Which dates have seats?", compare="All hotels from above", compare_name="All Deafa hotels in Makkah",
+        replay="Walk it again", h_hint="Pick a tier and we fly you to its hotel, then walk you to the Haram.", h_note="Illustrative city, not a map. Distances are Deafa's.", book_short="Hold a seat here", book="Hold a seat at this hotel", book_msg="Assalamu alaikum. I would like Umrah with {tier} ({hotel}, {dist} from the Haram). Which dates have seats?", compare="All hotels from above", compare_name="All Deafa hotels in Makkah",
         d_note="An illustrative city, not a map: hotel directions are invented. Distances are Deafa's own figures; walking times are estimates at 75 m and 45 m a minute.",
         haram="Masjid al-Haram", tower="Clock Tower", min="min",
         d_air="Flying? You choose Bronze or Silver hotels too, so the same walk applies.",
@@ -42,7 +42,7 @@ S = {
         d_k="منظر من الأعلى", d_h="كم تبعد المسافة <em>حقاً</em>؟",
         d_lede="خمس صلوات في اليوم قد تعني عشر رحلات مشي إلى الحرم وعودة. اختر الفئة، من الاقتصادية على بعد 1.5 كم إلى الذهبية على بعد 300 م، وسنحلّق بك إلى فندقها ثم نمشي الطريق بخطى المعتمر.",
         tier="الفئة", budget="الاقتصادية", gold="الذهبية", bronze="البرونزية", silver="الفضية", hotel="الفندق", to_haram="إلى الحرم", walking="مشياً", older="مع الوالدين كبار السن",
-        replay="امشِ الطريق مجدداً", book="احجز مقعداً في هذا الفندق", book_msg="السلام عليكم. أرغب في عمرة بالباقة {tier} (فندق {hotel}، على بعد {dist} من الحرم). ما المواعيد المتاحة؟", compare="كل الفنادق من الأعلى", compare_name="كل فنادق ديفا في مكة",
+        replay="امشِ الطريق مجدداً", h_hint="اختر فئة لنطير بك إلى فندقها ثم نمشي معك إلى الحرم.", h_note="مدينة توضيحية وليست خريطة. المسافات من ديفا.", book_short="احجز مقعداً هنا", book="احجز مقعداً في هذا الفندق", book_msg="السلام عليكم. أرغب في عمرة بالباقة {tier} (فندق {hotel}، على بعد {dist} من الحرم). ما المواعيد المتاحة؟", compare="كل الفنادق من الأعلى", compare_name="كل فنادق ديفا في مكة",
         d_note="مدينة توضيحية وليست خريطة: اتجاهات الفنادق غير حقيقية. المسافات من أرقام ديفا، وأوقات المشي تقديرية بسرعة 75 و45 متراً في الدقيقة.",
         haram="المسجد الحرام", tower="برج الساعة", min="دقيقة",
         d_air="مسافر بالطيران؟ تختار الفنادق البرونزية أو الفضية أيضاً، فالمسافة نفسها.",
@@ -133,14 +133,48 @@ def view(s, hint):
             f'<div class="x3d-load" aria-hidden="true"><i></i>{s["loading"]}</div><p class="x3d-hint" aria-hidden="true">{hint}</p></div>')
 
 
+def _hotels(lang):
+    nm = (lambda n: HOTEL_AR.get(n, n)) if lang == "ar" else (lambda n: n)
+    return [dict(id=h["name"].lower().replace(" ", "-"), name=nm(h["name"]), tier=tier["id"], dist=h["dist"], stars=h["stars"], **ROUTES[h["name"]])
+            for tier in TIERS for h in tier["hotels"]]
+
+
+def _drone_data(lang, start, **extra):
+    s = S[lang]
+    return dict(start=start, hotels=_hotels(lang), wa=WA, s={k: s[k] for k in ("haram", "tower", "min", "compare_name", "book_msg", "budget", "bronze", "silver", "gold")}, **extra)
+
+
+def hero_stage(lang):
+    """The first screen: Makkah at dusk in 3D, driven by the tier picker laid over it.
+    A still of the same view shows at once; the live scene fades in once the page has loaded."""
+    s = S[lang]
+    data = _drone_data(lang, None, night=True, hero=True)
+    return f"""<div class="x3d x3d--hero" data-3d="drone" data-3d-hero>
+      <script type="application/json" class="x3d-data">{_j(data)}</script>
+      <div class="x3d-view"><div class="x3d-canvas"></div><div class="x3d-labels" aria-hidden="true"></div></div>
+      <aside class="hero-card" aria-live="polite">
+        <p class="hero-card-hint">{s['h_hint']}</p>
+        <div class="hero-card-body">
+          <p class="hero-card-k">{s['hotel']}</p>
+          <p class="hero-card-name" data-hud-name>…</p>
+          <div class="x3d-hotels" data-hotels></div>
+          <dl class="x3d-hud">
+            <div><dt>{s['to_haram']}</dt><dd class="num big" data-hud-dist>…</dd></div>
+            <div><dt>{s['walking']}</dt><dd data-hud-walk>…</dd></div>
+            <div><dt>{s['older']}</dt><dd data-hud-slow>…</dd></div>
+          </dl>
+          <div class="x3d-meter" data-hud-meter aria-hidden="true"><i></i><b class="num" dir="ltr">0 m</b></div>
+          <div class="x3d-acts"><button type="button" class="btn btn--line btn--sm" data-act="replay">{s['replay']}</button><a class="btn btn--wa btn--sm x3d-book" data-act="book" href="https://wa.me/{WA}"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>{s['book_short']}</span></a></div>
+        </div>
+      </aside>
+      <p class="hero-3d-note">{s['h_note']}</p>
+    </div>"""
+
+
 def drone(lang, start="silver", air=False, sid="distance"):
     s = S[lang]
-    nm = (lambda n: HOTEL_AR.get(n, n)) if lang == "ar" else (lambda n: n)
-    hotels = []
-    for tier in TIERS:
-        for h in tier["hotels"]:
-            hotels.append(dict(id=h["name"].lower().replace(" ", "-"), name=nm(h["name"]), tier=tier["id"], dist=h["dist"], stars=h["stars"], **ROUTES[h["name"]]))
-    data = dict(start=start, hotels=hotels, wa=WA, s={k: s[k] for k in ("haram", "tower", "min", "compare_name", "book_msg", "budget", "bronze", "silver", "gold")})
+    hotels = _hotels(lang)
+    data = _drone_data(lang, start)
     fb = "".join(f'<li><b>{h["name"]}</b> <span>{s[h["tier"]]} · {dist_label(h["dist"])} · ≈ {round(h["dist"] / 75)}–{round(h["dist"] / 45)} {s["min"]}</span></li>' for h in hotels)
     tier_btns = "".join(f'<button type="button" data-tier="{t["id"]}" aria-pressed="false">{s[t["id"]]}<small class="num">{tier_range(t)}</small></button>' for t in TIERS)
     return f"""<section class="x3s" id="{sid}" aria-labelledby="h-{sid}">
@@ -158,7 +192,7 @@ def drone(lang, start="silver", air=False, sid="distance"):
           <div><dt>{s['walking']}</dt><dd data-hud-walk>…</dd></div>
           <div><dt>{s['older']}</dt><dd data-hud-slow>…</dd></div>
         </dl>
-        <div class="x3d-meter" data-hud-meter aria-hidden="true"><i></i><b class="num">0 m</b></div>
+        <div class="x3d-meter" data-hud-meter aria-hidden="true"><i></i><b class="num" dir="ltr">0 m</b></div>
         <div class="x3d-acts"><button type="button" class="btn btn--line btn--sm" data-act="replay">{s['replay']}</button><button type="button" class="btn btn--line btn--sm" data-act="compare">{s['compare']}</button></div>
         <a class="btn btn--wa btn--sm x3d-book" data-act="book" href="https://wa.me/{WA}"><svg aria-hidden="true"><use href="#i-wa"/></svg><span>{s['book']}</span></a>
         {'<p class="x3d-air">' + s['d_air'] + '</p>' if air else ''}
